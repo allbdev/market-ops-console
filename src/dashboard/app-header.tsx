@@ -1,6 +1,7 @@
 /**
- * The console's top bar: the product mark, the drill path, the view controls (mode, period,
- * number format), and the way to the alert rules with the number of flagged markets.
+ * The console's top bar: the product mark, the drill path, the search (command palette), the
+ * view controls (mode, period, number format), and the way to the alert rules with the number
+ * of flagged markets.
  *
  * A layout component: each control is its own component, and every one of them writes to the
  * URL through the callbacks it gets, so the view survives a reload and can be shared as a link.
@@ -13,6 +14,7 @@ import type { DashboardMode } from '#/state/view-state'
 import { AlertsLink } from './alerts-link'
 import { BrandMark } from './brand-mark'
 import { Breadcrumb } from './breadcrumb'
+import { CommandPalette } from './command-palette'
 import type { DrillActions } from './drill'
 import { LocaleSelect } from './locale-select'
 import { PeriodSelect } from './period-select'
@@ -29,6 +31,8 @@ export interface AppHeaderProps {
   flaggedMarketCount: number
   onModeChange: (mode: DashboardMode) => void
   onLocaleChange: (locale: SupportedLocale) => void
+  /** Opens the alert rules page from the command palette, keeping the view. */
+  onOpenAlerts: () => void
 }
 
 /** The top bar with the drill path and the view controls. */
@@ -42,12 +46,20 @@ export function AppHeader({
   flaggedMarketCount,
   onModeChange,
   onLocaleChange,
+  onOpenAlerts,
 }: AppHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line bg-surface px-6 py-2.5">
       <BrandMark actions={actions} />
       <Breadcrumb dataset={dataset} scope={scope} actions={actions} />
       <div className="flex-1" />
+      <CommandPalette
+        dataset={dataset}
+        mode={mode}
+        actions={actions}
+        onModeChange={onModeChange}
+        onOpenAlerts={onOpenAlerts}
+      />
       <ViewModeToggle mode={mode} onModeChange={onModeChange} />
       <PeriodSelect dataset={dataset} period={period} locale={locale} onSelectPeriod={actions.selectPeriod} />
       <LocaleSelect locale={locale} currency={dataset.meta.currency} onLocaleChange={onLocaleChange} />

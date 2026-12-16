@@ -17,6 +17,7 @@ const meta = preview.meta({
     flaggedMarketCount: 4,
     onModeChange: fn(),
     onLocaleChange: fn(),
+    onOpenAlerts: fn(),
   },
 })
 

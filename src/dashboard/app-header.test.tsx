@@ -24,6 +24,7 @@ describe('AppHeader', () => {
         flaggedMarketCount={4}
         onModeChange={onModeChange}
         onLocaleChange={onLocaleChange}
+        onOpenAlerts={vi.fn()}
       />,
     )
 

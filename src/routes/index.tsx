@@ -103,6 +103,7 @@ function ConsolePage() {
         flaggedMarketCount={alerts.size}
         onModeChange={(mode) => updateView({ mode }, { replace: true })}
         onLocaleChange={(nextLocale) => updateView({ locale: nextLocale }, { replace: true })}
+        onOpenAlerts={() => void router.navigate({ to: '/alerts', search: (previous) => previous })}
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
