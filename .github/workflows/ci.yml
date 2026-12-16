@@ -1,0 +1,62 @@
+# CI: the same gate as the local pre-push hook, on every push and pull request.
+# If this is green, the commit type-checks, lints, is formatted, passes unit, story (a11y)
+# and end-to-end tests, and both the app and Storybook build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Unit and component tests
+        run: pnpm test
+
+      - name: Story tests with accessibility checks
+        run: pnpm test:storybook
+
+      - name: End-to-end tests (against a production build)
+        run: pnpm test:e2e
+
+      - name: Build Storybook
+        run: pnpm build-storybook
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

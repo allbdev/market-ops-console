@@ -7,17 +7,18 @@ Read `README.md` first for what the project is, the stack and the decisions behi
 
 Before every `git push`, all of these must pass locally:
 
-| Check | Command |
-|---|---|
-| Type check | `pnpm typecheck` |
-| Lint (ESLint) | `pnpm lint` |
-| Formatting (Prettier) | `pnpm format:check` |
-| Unit and component tests (Vitest) | `pnpm test` |
-| End-to-end tests (Playwright) | `pnpm test:e2e` |
-| Production build | `pnpm build` |
-| Storybook build | `pnpm build-storybook` |
+| Check                                  | Command                |
+| -------------------------------------- | ---------------------- |
+| Type check                             | `pnpm typecheck`       |
+| Lint (ESLint)                          | `pnpm lint`            |
+| Formatting (Prettier)                  | `pnpm format:check`    |
+| Unit and component tests (Vitest)      | `pnpm test`            |
+| Story tests with accessibility checks  | `pnpm test:storybook`  |
+| End-to-end tests on a production build | `pnpm test:e2e`        |
+| Storybook build                        | `pnpm build-storybook` |
 
-`pnpm verify` runs all of them in that order and stops at the first failure. A pre-push git hook
+`pnpm verify` runs all of them in that order and stops at the first failure (the end-to-end step
+builds the app first, so the production build is checked too). A pre-push git hook
 runs `pnpm verify`, and CI runs the same checks on every push.
 
 - Never skip the hook (`--no-verify`) and never disable a check to get a push through.
@@ -80,7 +81,9 @@ This code will be reviewed closely by people reading it for the first time. Writ
   (loading, empty, error, and for the chat: streaming, stopped, abstain, low confidence).
 - Bug fixes start with a failing test that reproduces the bug.
 - Tests are deterministic: no real timers or network without control, no order dependence.
-- Every component with visual states gets a Storybook story per state.
+- Every component with visual states gets a Storybook story per state. Use the project's Storybook
+  skills in `.claude/skills/` (`write-stories`, `test-stories`): they hold this Storybook version's
+  rules for story files. Stories run as tests, and an accessibility violation fails the run.
 
 ## 7. Accessibility and safety are part of "done"
 

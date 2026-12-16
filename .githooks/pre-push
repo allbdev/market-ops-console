@@ -1,0 +1,6 @@
+#!/bin/sh
+# Pre-push gate (see CLAUDE.md, section 1): nothing leaves this machine unless every check passes.
+# Installed automatically by `pnpm install` (the `prepare` script points git at .githooks/).
+set -e
+echo "pre-push: running pnpm verify (types, lint, format, unit, story a11y, e2e, builds)"
+pnpm verify
