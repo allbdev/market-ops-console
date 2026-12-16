@@ -38,15 +38,22 @@ export interface ChatPanelProps {
 export function ChatPanel({ dataset, locale, contextLabel, onSelectCitation, transport }: ChatPanelProps) {
   const { turns, streaming, ask, stop, retry } = useChatStream(transport)
   const conversationEndRef = useRef<HTMLDivElement>(null)
-  const questionInputRef = useRef<HTMLTextAreaElement>(null)
+  const latestQuestionRef = useRef<HTMLParagraphElement>(null)
+  const focusQuestionOnRender = useRef(false)
 
   // A suggested question removes the suggestions, and with them the button that had focus.
-  // Focus would fall back to the page (VoiceOver then says "web content" and the answer gets
-  // lost), so it moves to the question box: ready for a follow-up, inside the assistant.
+  // Focus would fall back to the page (VoiceOver said "web content"), so it moves to where the
+  // content went: the question just asked. A screen reader reads the question, then the answer
+  // when it is announced. The question only exists after the next render, hence the effect.
   const askSuggested = (question: string) => {
+    focusQuestionOnRender.current = true
     ask(question)
-    questionInputRef.current?.focus()
   }
+  useEffect(() => {
+    if (!focusQuestionOnRender.current) return
+    focusQuestionOnRender.current = false
+    latestQuestionRef.current?.focus()
+  }, [turns.length])
 
   // Esc stops the answer from anywhere on the page, not only from inside the panel.
   useEffect(() => {
@@ -81,13 +88,14 @@ export function ChatPanel({ dataset, locale, contextLabel, onSelectCitation, tra
             locale={locale}
             onSelectCitation={onSelectCitation}
             onRetry={retry}
+            latestQuestionRef={latestQuestionRef}
           />
         )}
         <div ref={conversationEndRef} />
       </div>
 
       <AnswerAnnouncer latestTurn={turns.at(-1)} />
-      <ChatComposer streaming={streaming} onAsk={ask} onStop={stop} inputRef={questionInputRef} />
+      <ChatComposer streaming={streaming} onAsk={ask} onStop={stop} />
     </aside>
   )
 }

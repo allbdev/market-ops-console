@@ -68,11 +68,19 @@ describe('ChatPanel', () => {
     expect(screen.getByText(SUGGESTED_QUESTIONS[0])).toBeInTheDocument()
   })
 
-  it('moves focus to the question box after a suggestion, so focus is not lost with the button', async () => {
-    // The suggestions disappear once the conversation starts. Without this, focus fell back to
-    // the page and VoiceOver read "web content" instead of the answer.
+  it('moves focus to the asked question after a suggestion, so focus is not lost with the button', async () => {
+    // The suggestions disappear once the conversation starts. Focus first fell back to the page
+    // (VoiceOver read "web content"), then went to the question box (it read the box's label
+    // first). Focus now goes where the content went: the question, then the answer follows it.
     const { user } = renderPanel()
     await user.click(screen.getByRole('button', { name: SUGGESTED_QUESTIONS[0] }))
+    const conversation = screen.getByRole('list', { name: 'Conversation' })
+    expect(within(conversation).getByText(SUGGESTED_QUESTIONS[0]).closest('p')).toHaveFocus()
+  })
+
+  it('keeps focus in the question box after a typed question, ready for a follow-up', async () => {
+    const { user } = renderPanel()
+    await ask(user, 'Why did Germany dip?')
     expect(screen.getByRole('textbox', { name: 'Ask about the data' })).toHaveFocus()
   })
 

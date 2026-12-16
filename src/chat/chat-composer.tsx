@@ -6,8 +6,8 @@
  * server checks), and hands a valid question to `onAsk`. Enter sends, Shift+Enter adds a line,
  * as in most chat tools. Asking is disabled while an answer streams.
  */
-import { useId, useState } from 'react'
-import type { FormEvent, KeyboardEvent, Ref } from 'react'
+import { useId, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { ChatRequestSchema } from '#/contract/chat'
 import { Button } from '#/ui/button'
 import { Textarea } from '#/ui/textarea'
@@ -20,16 +20,15 @@ export interface ChatComposerProps {
   onAsk: (question: string) => void
   /** Stops the streaming answer. */
   onStop: () => void
-  /** The question box, so the panel can move focus to it after a suggested question. */
-  inputRef?: Ref<HTMLTextAreaElement>
 }
 
 /** The question form. */
-export function ChatComposer({ streaming, onAsk, onStop, inputRef }: ChatComposerProps) {
+export function ChatComposer({ streaming, onAsk, onStop }: ChatComposerProps) {
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
   const inputId = useId()
   const errorId = useId()
+  const draftRef = useRef<HTMLTextAreaElement>(null)
 
   const send = () => {
     if (streaming) return
@@ -41,6 +40,9 @@ export function ChatComposer({ streaming, onAsk, onStop, inputRef }: ChatCompose
     setDraftError(null)
     setDraft('')
     onAsk(parsed.data.question)
+    // Ask is disabled while the answer streams, and a disabled button drops focus to the page.
+    // The question box keeps it instead, ready for a follow-up, however the question was sent.
+    draftRef.current?.focus()
   }
 
   const onSubmit = (event: FormEvent) => {
@@ -71,7 +73,7 @@ export function ChatComposer({ streaming, onAsk, onStop, inputRef }: ChatCompose
       </label>
       <div className="flex items-end gap-2">
         <Textarea
-          ref={inputRef}
+          ref={draftRef}
           id={inputId}
           rows={2}
           value={draft}
