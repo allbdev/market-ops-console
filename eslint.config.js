@@ -37,9 +37,16 @@ export default [
       'import/no-cycle': 'off',
       'import/order': 'off',
       'sort-imports': 'off',
+      'pnpm/json-enforce-catalog': 'off',
+    },
+  },
+  {
+    // The TypeScript plugin is only registered for TypeScript files, so its rules are scoped
+    // to them; plain JavaScript (the map geometry script) would otherwise crash the linter.
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
       '@typescript-eslint/array-type': 'off',
       '@typescript-eslint/require-await': 'off',
-      'pnpm/json-enforce-catalog': 'off',
 
       // Type safety, see CLAUDE.md section 4.
       '@typescript-eslint/no-explicit-any': 'error',
