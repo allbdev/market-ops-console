@@ -28,6 +28,11 @@ describe('FormErrorSummary', () => {
     // As an alert it was announced on appearing, on focus and on every update (three times).
     expect(screen.getByRole('group', { name: 'Fix 2 problems to save the rule' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // On focus VoiceOver reads a group's name only, so the problems are its description too:
+    // without it the user heard "Fix 2 problems" but not which ones.
+    expect(
+      screen.getByRole('group', { name: 'Fix 2 problems to save the rule' }),
+    ).toHaveAccessibleDescription('Give the rule a name Enter a number')
     await user.click(screen.getByRole('link', { name: 'Enter a number' }))
     expect(screen.getByRole('textbox', { name: 'Threshold' })).toHaveFocus()
   })

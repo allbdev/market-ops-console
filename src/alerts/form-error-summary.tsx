@@ -7,9 +7,11 @@
  *
  * It is a labelled group, not `role="alert"`. Focus already makes the screen reader read it; as
  * an alert it was also announced when it appeared and again on every update, so VoiceOver read
- * it three times.
+ * it three times. On focus VoiceOver reads a group's name only, so the list of problems is also
+ * its description: the user hears the count and then each problem.
  */
 import { CircleAlert } from 'lucide-react'
+import { useId } from 'react'
 import type { MouseEvent, Ref } from 'react'
 
 /** One problem: the message and the id of the control to fix. */
@@ -26,6 +28,7 @@ export interface FormErrorSummaryProps {
 
 /** Lists the form's problems as links to the fields. Renders nothing when there are none. */
 export function FormErrorSummary({ problems, ref }: FormErrorSummaryProps) {
+  const listId = useId()
   if (problems.length === 0) return null
   const heading =
     problems.length === 1
@@ -38,6 +41,7 @@ export function FormErrorSummary({ problems, ref }: FormErrorSummaryProps) {
       tabIndex={-1}
       role="group"
       aria-labelledby="form-error-summary-heading"
+      aria-describedby={listId}
       className="rounded-lg border border-status-off bg-status-off-soft p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <p
@@ -47,7 +51,7 @@ export function FormErrorSummary({ problems, ref }: FormErrorSummaryProps) {
         <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
         {heading}
       </p>
-      <ul className="mt-1.5 flex flex-col gap-1 pl-6 text-[13px]">
+      <ul id={listId} className="mt-1.5 flex flex-col gap-1 pl-6 text-[13px]">
         {problems.map((problem) => (
           <li key={problem.fieldId} className="list-disc">
             <a
