@@ -96,13 +96,17 @@ src/
   contract/              Zod schemas and the types inferred from them
   server/                Server-only logic behind the API routes (the mock assistant)
   domain/                Pure functions, no React and no I/O: aggregation, KPIs,
-                         number/date formatting, citation resolution
+                         scope insights, number/date formatting, citation resolution,
+                         checking answers against the data
   state/                 View-state schema (URL), data hooks (TanStack Query)
   chat/                  Stream parser, chat reducer hook, chat components
-  dashboard/             Breadcrumb, KPI tiles, risk list, map, radar, time-series,
-                         heat map, markets table, chart frame
+  dashboard/             Header, breadcrumb, KPI tiles, risk list, map (with its
+                         pre-projected shapes), revenue trend, breakdown table, and
+                         later the radar, heat map and markets table
   alerts/                Alert configurator form
-  ui/                    Design tokens and base components
+  ui/                    Design tokens and base components (status badge, chart frame,
+                         error boundary)
+scripts/                 build-map-geometry.mjs: projects the map shapes once
   data/                  data.json and fixtures.json from the starter pack
 tests/e2e/               Playwright tests
 .storybook/              Storybook config and decorators
@@ -110,10 +114,11 @@ tests/e2e/               Playwright tests
 
 Stories (`*.stories.tsx`) and tests (`*.test.ts(x)`) sit next to the code they cover.
 Built so far: the app shell and design tokens, the contracts (`contract/`), the domain
-layer (`domain/`: scope, aggregation, KPIs, formatting, citations), the dataset query and URL
-view state (`state/`), both API routes, the mock assistant, the assistant panel (`chat/`: stream
-parser, session reducer, every answer state, citations that drill the dashboard), and the full
-check pipeline (pre-push hook and CI).
+layer (`domain/`), the dataset query and URL view state (`state/`), both API routes, the mock
+assistant, the assistant panel (`chat/`), the executive dashboard (`dashboard/`: header with
+drill path, period and number format, KPI tiles, map with Europe inset, needs-attention list,
+revenue trend, breakdown down to products), and the full check pipeline (pre-push hook and
+CI). Still to come: the analyst view, alerts, and the extra polish listed in the roadmap.
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
 and `domain/` know nothing about React, so the numbers can be tested on their own. Components
@@ -259,11 +264,27 @@ event arrives, with no faked `fetch` and no timers. A few rules came out of test
 
 ### Charts: Recharts for the standard charts, custom SVG for the map and heat map
 
-Recharts covers the time-series and the radar well and I've used it before. For the map I'm
-drawing my own SVG with d3-geo, so every country is a real focusable element with a label; a map
-library would hide that. For the extra advanced chart I picked the **heat map** (markets by
+Recharts covers the time-series and the radar well and I've used it before. Its `responsive`
+mode sizes the chart with plain CSS, so it renders on the server too. For the map I'm drawing my
+own SVG, so every country is a real focusable link with a label; a map library would hide that.
+
+The country shapes are projected once, at development time (`pnpm map:geometry` runs d3-geo
+over the world-atlas outlines) and committed as SVG paths, about 50 KB. The browser gets no
+geography library and does no projection work, and the map renders on the server like
+everything else. The five European markets are a few pixels wide on a world map, so they also
+get a zoomed inset; there they are the focusable, clickable shapes, and on the world map they
+are drawn for context only, so a keyboard user meets each market once. For the extra advanced chart I picked the **heat map** (markets by
 month) over the growth-vs-share scatter: a heat map is a table, so it's accessible by nature, and
 it shows the Germany March dip at a glance.
+
+### Drilling in: real links, with history that follows the drill path
+
+Every drill target (map country, risk row, breakdown row, breadcrumb step) is a real link to
+the view's URL, so it can be opened in a new tab, copied or bookmarked, and a plain click is
+handled in the app without a reload. Components don't know about the router: the page hands
+them a small `DrillActions` object, which keeps them easy to test and story. Drilling and
+picking a month add a history entry, so Back walks back up the path; display toggles (mode, map
+metric, number format) replace the entry, so Back isn't filled with toggle clicks.
 
 ### Trust: AI text and source data side by side
 
