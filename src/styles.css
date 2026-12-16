@@ -1,0 +1,213 @@
+/*
+ * Design tokens and global styles: "Ledger and voice".
+ *
+ * Two registers that never mix:
+ *  - Ledger: authoritative data. Inter with tabular figures, on white surfaces.
+ *  - Voice: anything the AI wrote. Newsreader (serif) on a violet-tinted, dashed container.
+ *    Violet (--ai-*) is reserved for AI content and must not be used for anything else.
+ *
+ * Every colour is a CSS variable in :root, then exposed to Tailwind through @theme inline,
+ * so components use classes like `bg-surface` or `text-status-off` and never raw hex values.
+ * The source of these values is the design canvas linked in README.md.
+ * Text colours were checked against WCAG 2.1 AA (4.5:1) on the surfaces they sit on.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/newsreader';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+:root {
+  /* Neutrals */
+  --ground: #f5f6f8; /* page background */
+  --surface: #ffffff; /* cards, panels */
+  --surface-subtle: #f9fafb; /* table headers, inputs at rest */
+  --line: #e3e6eb; /* card borders, dividers */
+  --line-strong: #d5d9e0; /* control borders */
+  --ink: #12161f; /* primary text */
+  --ink-secondary: #3f4653; /* secondary text, 8.5:1 on white */
+  --ink-muted: #5a6270; /* labels and captions, 6.1:1 on white */
+
+  /* Action: links, primary buttons, focus ring */
+  --action: #1f4fd1;
+  --action-hover: #163a9e;
+  --action-soft: #eef3fd;
+
+  /* Status: always shown with a shape and a word too, never colour alone */
+  --status-on: #1c6e8c; /* circle */
+  --status-on-soft: #e6f2f6;
+  --status-risk: #a35600; /* triangle. 4.8:1 or better on every surface; #b25e00 failed on --ground */
+  --status-risk-soft: #fff0d6;
+  --status-risk-ink: #8a4500; /* text on --status-risk-soft */
+  --status-off: #b42318; /* square */
+  --status-off-soft: #fdecea;
+
+  /* AI voice: reserved for AI-generated content */
+  --ai: #4a2fb8;
+  --ai-surface: #f7f5ff;
+  --ai-border: #b9a9f0;
+  --ai-ink: #1e1a33;
+
+  /* Source data: the label on authoritative numbers shown next to an AI answer */
+  --source: #1c6e8c;
+
+  /* Diverging scale around plan (attainment 100%, growth 0%): orange below, blue above */
+  --diverging-1: #c2410c;
+  --diverging-2: #f08a4b;
+  --diverging-3: #fbd5b8;
+  --diverging-4: #c9d8f7;
+  --diverging-5: #7fa0e8;
+  --diverging-6: #2f5fd6;
+
+  /* Sequential scale (market share) */
+  --sequential-1: #dce6fa;
+  --sequential-2: #a9c0f0;
+  --sequential-3: #6f92e3;
+  --sequential-4: #2f5fd6;
+
+  /* Chart series: told apart by line style as well as colour */
+  --series-actual: #1f4fd1; /* solid */
+  --series-forecast: #12161f; /* dashed */
+  --series-prior-year: #8a919c; /* dotted, graphics only (3.2:1), never text */
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-panel: 250ms;
+
+  /* shadcn/ui variable names, mapped onto the tokens above so its components match */
+  --background: var(--ground);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--action);
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f3;
+  --secondary-foreground: var(--ink);
+  --muted: #eef0f3;
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--action-soft);
+  --accent-foreground: var(--action-hover);
+  --destructive: var(--status-off);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--action);
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+  --font-ai: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-soft: var(--action-soft);
+  --color-status-on: var(--status-on);
+  --color-status-on-soft: var(--status-on-soft);
+  --color-status-risk: var(--status-risk);
+  --color-status-risk-soft: var(--status-risk-soft);
+  --color-status-risk-ink: var(--status-risk-ink);
+  --color-status-off: var(--status-off);
+  --color-status-off-soft: var(--status-off-soft);
+  --color-ai: var(--ai);
+  --color-ai-surface: var(--ai-surface);
+  --color-ai-border: var(--ai-border);
+  --color-ai-ink: var(--ai-ink);
+  --color-source: var(--source);
+  --color-diverging-1: var(--diverging-1);
+  --color-diverging-2: var(--diverging-2);
+  --color-diverging-3: var(--diverging-3);
+  --color-diverging-4: var(--diverging-4);
+  --color-diverging-5: var(--diverging-5);
+  --color-diverging-6: var(--diverging-6);
+  --color-sequential-1: var(--sequential-1);
+  --color-sequential-2: var(--sequential-2);
+  --color-sequential-3: var(--sequential-3);
+  --color-sequential-4: var(--sequential-4);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Radius: 6 chips, 8 controls, 12 cards, full for pill badges */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: var(--radius);
+  --radius-xl: 14px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--action);
+  }
+
+  a:hover {
+    color: var(--action-hover);
+  }
+
+  /* One visible focus style everywhere: a 2px action-blue outline, offset from the element. */
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Tabular figures, so numbers in columns line up. Use on every number in the ledger. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
