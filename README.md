@@ -111,7 +111,8 @@ tests/e2e/               Playwright tests
 Stories (`*.stories.tsx`) and tests (`*.test.ts(x)`) sit next to the code they cover.
 Built so far: the app shell and design tokens, the contracts (`contract/`), the domain
 layer (`domain/`: scope, aggregation, KPIs, formatting, citations), the dataset query and URL
-view state (`state/`), both API routes, the mock assistant, `ui/status-badge.tsx`, and the full
+view state (`state/`), both API routes, the mock assistant, the assistant panel (`chat/`: stream
+parser, session reducer, every answer state, citations that drill the dashboard), and the full
 check pipeline (pre-push hook and CI).
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
@@ -147,8 +148,8 @@ Working with the real numbers changed some choices:
 - **The map has a Europe inset.** Europe holds 6 of the 13 markets and is tiny on a world map.
 - **Answers get checked against the data.** The canned answers don't always match the dataset:
   the "at risk" answer names 3 markets while the data flags 6, and the summary calls Spain "close
-  to plan" while the data has it off track. So under each answer there's a "Check against the
-  data" note that compares the claim with the real numbers. That's my addition, not something the
+  to plan" while the data has it off track. So under each answer there will be a "Check against
+  the data" note that compares the claim with the real numbers _(planned, not built yet)_. That's my addition, not something the
   assignment asks for, and it's the kind of thing I'd want as a user who has to act on the answer.
 
 The first automated accessibility run changed one colour: the "at risk" amber from the canvas
@@ -243,6 +244,18 @@ The chat endpoint takes the question in a POST body, and `EventSource` only does
 with a `ReadableStream` reader handles the Server-Sent Events, and an `AbortController` makes the
 Stop button work.
 
+The pieces are split so each can be tested on its own: a pure parser that turns arbitrary network
+chunks into validated events (`sse-parser.ts`), a pure reducer for the session's states
+(`chat-reducer.ts`), and a hook that connects them (`use-chat-stream.ts`). The hook receives the
+network call as a parameter (a "transport"), so the component tests script exactly when each
+event arrives, with no faked `fetch` and no timers. A few rules came out of testing:
+
+- A late token after Stop is ignored, so a stopped answer never changes.
+- A stream that ends without its final event is shown as cut off, not as a finished answer.
+- Reading stops at the final event, which frees the connection and lets Retry start at once.
+- The answer element stays the same through streaming and completion, so a screen reader keeps
+  its place; the answer is announced once, when complete, never token by token.
+
 ### Charts: Recharts for the standard charts, custom SVG for the map and heat map
 
 Recharts covers the time-series and the radar well and I've used it before. For the map I'm
@@ -258,6 +271,12 @@ shows the cited numbers straight from the dataset, styled like the rest of the d
 Confidence is shown with an icon and a word, never colour alone, and an abstention ("I can't
 answer that from this data") has its own neutral style. Clicking a citation drills the dashboard
 to exactly that evidence.
+
+The design placed citation numbers inline, next to each claim. The canned answers don't say which
+sentence each citation supports, so inline markers would be invented. The code numbers the
+evidence per answer instead, and the same numbers label the rows of the source data card. A
+citation that points at nothing in the dataset is still listed (hiding it would overstate the
+evidence), struck through, with the reason.
 
 ### Alert rules change the dashboard
 
