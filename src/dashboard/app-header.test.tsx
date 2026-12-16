@@ -25,6 +25,7 @@ describe('AppHeader', () => {
         onModeChange={onModeChange}
         onLocaleChange={onLocaleChange}
         onOpenAlerts={vi.fn()}
+        replay={{ playing: false, outcome: { kind: 'none' }, play: vi.fn(), pause: vi.fn() }}
       />,
     )
 

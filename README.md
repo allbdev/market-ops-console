@@ -180,7 +180,7 @@ src/
                          number/date formatting, citation resolution
   state/                 View-state schema (URL), data hooks (TanStack Query)
   chat/                  Stream parser, chat reducer hook, chat components
-  dashboard/             Header (with the command palette), breadcrumb, KPI tiles, risk
+  dashboard/             Header (command palette, month replay), breadcrumb, KPI tiles, risk
                          list, map, revenue trend, breakdown table, and in the analyst
                          view the radar comparison, growth heat map and markets table
   alerts/                The alert rules page: rule list, rule form, error summary,
@@ -454,6 +454,18 @@ path: picking a region, market or product calls the same `DrillActions`, so the 
 and Back works as usual. I replaced cmdk's fuzzy matching with plain word matching, because
 fuzzy matching ranked "North America" first for "germ".
 
+### Replay instead of a fake live feed
+
+The brief suggests a live mode with data updating on a timer. The dataset is a fixed monthly
+history, so making numbers tick up would mean inventing them, and the whole point of the
+console is that every number traces back to a row. So "live" here is a replay: the play button
+next to the period steps the real months forward, one every 1.5 seconds, from a year back (or
+from the month you picked) up to the latest. Only the month changes; the drill path, mode and
+compared markets stay put. Map colours ease between months, unless reduced motion is on.
+Picking a month or following a citation takes over and stops it. Each step replaces the history
+entry, so Back after a replay goes to where you were before it, not through twelve months. A
+screen reader hears when it starts and where it stopped, not every month.
+
 ### Trust: AI text and source data side by side
 
 Each answer sits in a container clearly labelled as AI-generated. Under it, a "Source data" card
@@ -551,7 +563,7 @@ reflow check on the dashboard.
 | Stories    | Storybook + Vitest in Chromium | Every component state as a story; each story runs as a test with axe, and an accessibility violation fails it                                                                                             |
 | End to end | Playwright, production build   | Drilling and the URL, the analyst view, the assistant, creating and rolling back an alert, axe on whole pages, keyboard-only journeys                                                                     |
 
-At the time of writing: 450 unit and component tests, 308 story tests and 39 end-to-end tests,
+At the time of writing: 462 unit and component tests, 312 story tests and 42 end-to-end tests,
 all run by `pnpm verify` before every push and again in CI.
 
 How: tests go through what the user sees (roles and accessible names), not implementation
@@ -668,7 +680,13 @@ unit and component tests, Playwright end-to-end tests and the builds all pass. T
 - Performance budgets enforced in CI (bundle size and Lighthouse) instead of measured by hand.
 - Alert rules in a real store with users, so they survive restarts, plus role-based access at
   the UI layer (who can create rules) behind a stub login.
-- A live mode: new months arriving on a timer, animating changes without losing the selection.
+- A real live feed (a server stream of new rows) in place of the replay, with the same rules:
+  keep the selection, animate gently, announce only what matters.
 - A growth-vs-share bubble chart with brushing that narrows the table, as a second advanced
   view.
 - Visual regression tests on the stories.
+- I didn't virtualise the markets table. It has 13 rows (65 with products), so virtualising
+  would only add risk. With thousands of rows I'd use TanStack Virtual and keep the table's
+  semantics (row counts via `aria-rowcount` and `aria-rowindex`).
+- A more compact top bar for 1280px screens when drilled into a market, where it wraps to two
+  rows today.

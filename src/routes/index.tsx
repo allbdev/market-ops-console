@@ -25,6 +25,7 @@ import type { ResolvedCitation } from '#/domain/citations'
 import { formatPeriod } from '#/domain/format'
 import { scopeLongName } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
+import { useReplay } from '#/dashboard/use-replay'
 import { alertRulesQueryOptions, useAlertRules } from '#/state/alert-rules'
 import { datasetQueryOptions, useDataset } from '#/state/dataset-query'
 import {
@@ -85,6 +86,14 @@ function ConsolePage() {
       updateView({ ...searchForScope(target), period: targetPeriod }, { resetScroll: true }),
   }
 
+  // The replay changes only the month, replacing the history entry, so Back after a replay
+  // returns to where the user was before it, not to each month it showed.
+  const replay = useReplay({
+    periods: dataset.meta.periods,
+    period,
+    onStep: (month) => updateView({ period: month }, { replace: true }),
+  })
+
   // A citation drills the dashboard into exactly what the answer cited: its scope and period.
   const showCitation = (citation: Extract<ResolvedCitation, { status: 'resolved' }>) => {
     actions.showScopeAt(citation.scope, citation.period)
@@ -104,6 +113,7 @@ function ConsolePage() {
         onModeChange={(mode) => updateView({ mode }, { replace: true })}
         onLocaleChange={(nextLocale) => updateView({ locale: nextLocale }, { replace: true })}
         onOpenAlerts={() => void router.navigate({ to: '/alerts', search: (previous) => previous })}
+        replay={replay}
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -128,6 +138,7 @@ function ConsolePage() {
             actions={actions}
             onMapMetricChange={(mapMetric) => updateView({ mapMetric }, { replace: true })}
             onCompareChange={(compare) => updateView({ compare }, { replace: true })}
+            replaying={replay.playing}
           />
         </main>
 

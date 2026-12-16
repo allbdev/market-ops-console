@@ -18,6 +18,7 @@ const meta = preview.meta({
     onModeChange: fn(),
     onLocaleChange: fn(),
     onOpenAlerts: fn(),
+    replay: { playing: false, outcome: { kind: 'none' }, play: fn(), pause: fn() },
   },
 })
 

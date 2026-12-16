@@ -1,7 +1,7 @@
 /**
  * The console's top bar: the product mark, the drill path, the search (command palette), the
- * view controls (mode, period, number format), and the way to the alert rules with the number
- * of flagged markets.
+ * view controls (mode, period with its replay, number format), and the way to the alert rules
+ * with the number of flagged markets.
  *
  * A layout component: each control is its own component, and every one of them writes to the
  * URL through the callbacks it gets, so the view survives a reload and can be shared as a link.
@@ -18,6 +18,8 @@ import { CommandPalette } from './command-palette'
 import type { DrillActions } from './drill'
 import { LocaleSelect } from './locale-select'
 import { PeriodSelect } from './period-select'
+import { ReplayButton } from './replay-button'
+import type { Replay } from './use-replay'
 import { ViewModeToggle } from './view-mode-toggle'
 
 export interface AppHeaderProps {
@@ -33,6 +35,8 @@ export interface AppHeaderProps {
   onLocaleChange: (locale: SupportedLocale) => void
   /** Opens the alert rules page from the command palette, keeping the view. */
   onOpenAlerts: () => void
+  /** The month replay, owned by the route (see useReplay). */
+  replay: Replay
 }
 
 /** The top bar with the drill path and the view controls. */
@@ -47,6 +51,7 @@ export function AppHeader({
   onModeChange,
   onLocaleChange,
   onOpenAlerts,
+  replay,
 }: AppHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line bg-surface px-6 py-2.5">
@@ -61,7 +66,21 @@ export function AppHeader({
         onOpenAlerts={onOpenAlerts}
       />
       <ViewModeToggle mode={mode} onModeChange={onModeChange} />
-      <PeriodSelect dataset={dataset} period={period} locale={locale} onSelectPeriod={actions.selectPeriod} />
+      <div className="flex items-center gap-2">
+        <PeriodSelect
+          dataset={dataset}
+          period={period}
+          locale={locale}
+          onSelectPeriod={actions.selectPeriod}
+        />
+        <ReplayButton
+          playing={replay.playing}
+          outcome={replay.outcome}
+          locale={locale}
+          onPlay={replay.play}
+          onPause={replay.pause}
+        />
+      </div>
       <LocaleSelect locale={locale} currency={dataset.meta.currency} onLocaleChange={onLocaleChange} />
       <AlertsLink flaggedMarketCount={flaggedMarketCount} />
     </header>

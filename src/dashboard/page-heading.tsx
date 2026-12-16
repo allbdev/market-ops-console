@@ -18,6 +18,8 @@ export interface PageHeadingProps {
   scope: Scope
   period: Period
   locale: SupportedLocale
+  /** A replay is stepping through the months: don't announce each one (see ViewAnnouncer). */
+  replaying?: boolean
 }
 
 /** One sentence on what the scope covers, e.g. "5 markets." for a region. */
@@ -38,7 +40,7 @@ export function describeScope(dataset: Dataset, scope: Scope): string {
 }
 
 /** The page's h1 and its context line, with the source-data refresh date. */
-export function PageHeading({ dataset, scope, period, locale }: PageHeadingProps) {
+export function PageHeading({ dataset, scope, period, locale, replaying = false }: PageHeadingProps) {
   // The refresh date is a UTC timestamp; formatting it in UTC keeps server and browser in step.
   const refreshed = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(dataset.meta.generatedAt),
@@ -57,7 +59,10 @@ export function PageHeading({ dataset, scope, period, locale }: PageHeadingProps
           {describeScope(dataset, scope)} Showing {formatPeriod(period, locale, 'long')}
           {period === dataset.meta.latestPeriod ? ', the latest month.' : '.'}
         </p>
-        <ViewAnnouncer view={`${scopeName(dataset, scope)}, ${formatPeriod(period, locale, 'long')}`} />
+        <ViewAnnouncer
+          view={`${scopeName(dataset, scope)}, ${formatPeriod(period, locale, 'long')}`}
+          quiet={replaying}
+        />
       </div>
       <Badge className="gap-2 bg-surface px-3 py-1">
         <svg

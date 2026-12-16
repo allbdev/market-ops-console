@@ -89,7 +89,7 @@ export function MapCanvas({ dataset, scope, period, metric, alerts, locale, acti
           >
             <path
               d={shape.d}
-              className={`${fillFor(values.get(marketId) ?? null, scale)} transition-[stroke] group-hover:stroke-ink group-focus-visible:stroke-ink ${
+              className={`${fillFor(values.get(marketId) ?? null, scale)} transition-[fill,stroke] duration-300 motion-reduce:transition-none group-hover:stroke-ink group-focus-visible:stroke-ink ${
                 isHighlighted ? 'stroke-ink' : 'stroke-white'
               }`}
               strokeWidth={isHighlighted ? 1.6 : 0.6}

@@ -41,6 +41,8 @@ export interface DashboardProps {
   actions: DrillActions
   onMapMetricChange: (metric: MapMetric) => void
   onCompareChange: (ids: Array<string>) => void
+  /** A month replay is running (see useReplay). */
+  replaying?: boolean
 }
 
 /** Everything in the main column of the console, for the scope and period in view. */
@@ -56,10 +58,11 @@ export function Dashboard({
   actions,
   onMapMetricChange,
   onCompareChange,
+  replaying = false,
 }: DashboardProps) {
   return (
     <div className="flex flex-col gap-5">
-      <PageHeading dataset={dataset} scope={scope} period={period} locale={locale} />
+      <PageHeading dataset={dataset} scope={scope} period={period} locale={locale} replaying={replaying} />
       <PanelBoundary name="headline figures">
         <KpiTiles dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
       </PanelBoundary>
