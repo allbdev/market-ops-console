@@ -5,17 +5,28 @@
  */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+/**
+ * Opens the palette and waits for it. The Search button is server-rendered, so seeing it doesn't
+ * mean the page has hydrated: a key press or click that lands before hydration does nothing (it
+ * failed this way in CI). So try again until the dialog shows.
+ */
+async function openPalette(page: Page, how: 'shortcut' | 'button') {
+  const palette = page.getByRole('dialog', { name: 'Search markets and products' })
+  await expect(async () => {
+    if (how === 'shortcut') await page.keyboard.press('Control+k')
+    else await page.getByRole('button', { name: 'Search markets and products' }).click()
+    await expect(palette).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
+  return palette
+}
 
 test('Ctrl+K finds Germany, Enter drills in and keeps the period, and the palette switches views', async ({
   page,
 }) => {
   await page.goto('/?period=2026-03')
-  // The shortcut is only listened for once the page has hydrated; the trigger is a sign of that.
-  await expect(page.getByRole('button', { name: 'Search markets and products' })).toBeVisible()
-
-  await page.keyboard.press('Control+k')
-  const palette = page.getByRole('dialog', { name: 'Search markets and products' })
-  await expect(palette).toBeVisible()
+  const palette = await openPalette(page, 'shortcut')
   await palette.getByRole('combobox').fill('germ')
   await page.keyboard.press('Enter')
 
@@ -32,9 +43,7 @@ test('Ctrl+K finds Germany, Enter drills in and keeps the period, and the palett
 
 test('the open palette, with and without matches, has no WCAG 2.1 AA violations', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Search markets and products' }).click()
-  const palette = page.getByRole('dialog', { name: 'Search markets and products' })
-  await expect(palette).toBeVisible()
+  const palette = await openPalette(page, 'button')
 
   const check = async () => {
     // The dialog fades in. Measured mid-fade, its text is half transparent and axe reports low
