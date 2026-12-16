@@ -15,7 +15,10 @@ const meta = preview.meta({
   ],
 })
 
-export const Empty = meta.story({
+export const Empty = meta.story({})
+
+/** Typing fills the field. Kept apart from Empty, so Empty still shows the placeholder. */
+export const Typing = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole('textbox'), 'Why did Germany dip?')
     await expect(canvas.getByRole('textbox')).toHaveValue('Why did Germany dip?')

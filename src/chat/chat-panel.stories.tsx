@@ -30,7 +30,10 @@ const meta = preview.meta({
   ],
 })
 
-export const Empty = meta.story({
+export const Empty = meta.story({})
+
+/** Asking with an empty box shows a validation message and sends nothing. Kept apart from Empty, so Empty shows the clean first screen. */
+export const EmptySubmit = meta.story({
   play: async ({ canvas, userEvent }) => {
     // Submitting an empty question shows a validation message and sends nothing.
     await userEvent.click(canvas.getByRole('button', { name: 'Ask' }))

@@ -19,7 +19,10 @@ const meta = preview.meta({
   },
 })
 
-export const Default = meta.story({
+export const Default = meta.story({})
+
+/** Choosing another month calls onChange. Kept apart from Default, so Default still shows the latest month. */
+export const ChoosingAnOption = meta.story({
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Period' }), '2026-03')
     await expect(args.onChange).toHaveBeenCalled()

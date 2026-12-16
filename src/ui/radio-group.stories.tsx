@@ -26,7 +26,10 @@ const meta = preview.meta({
   },
 })
 
-export const Default = meta.story({
+export const Default = meta.story({})
+
+/** Clicking an option chooses it. Kept apart from Default, so Default still shows Warning chosen. */
+export const ChoosingByClick = meta.story({
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('radio', { name: 'Critical' }))
     await expect(args.onValueChange).toHaveBeenCalledWith('critical')

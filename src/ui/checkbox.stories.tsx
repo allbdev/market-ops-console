@@ -15,7 +15,10 @@ const meta = preview.meta({
   ),
 })
 
-export const Unchecked = meta.story({
+export const Unchecked = meta.story({})
+
+/** Clicking the label ticks the box. Kept apart from Unchecked, so Unchecked still shows an empty box. */
+export const ChecksFromLabel = meta.story({
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByText('Germany'))
     await expect(args.onCheckedChange).toHaveBeenCalledWith(true)

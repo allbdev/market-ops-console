@@ -15,7 +15,10 @@ const meta = preview.meta({
   ),
 })
 
-export const Off = meta.story({
+export const Off = meta.story({})
+
+/** Clicking the switch turns it on. Kept apart from Off, so Off still shows the switch off. */
+export const TurnsOn = meta.story({
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('switch', { name: 'Make the next save fail' }))
     await expect(args.onCheckedChange).toHaveBeenCalledWith(true)
