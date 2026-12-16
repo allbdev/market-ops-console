@@ -1,9 +1,10 @@
 # Market Operations Console
 
-> **Status: work in progress.** This README grows with the project. Sections marked
-> _(planned)_ describe what is decided but not built yet.
+- **Live app:** https://market-ops-console-pearl.vercel.app (deploys from `main` on every push)
+- **Storybook:** https://market-ops-storybook-xi.vercel.app (every component, in every state)
+- **Design canvas:** [every screen, designed before the code](https://claude.ai/artifact/3mmZMErBP2LkhfKdqNisRd#page-dcb81aee8d83)
 
-**Live:** https://market-ops-console-pearl.vercel.app (deploys from `main` on every push)
+![Executive overview with the assistant](docs/screenshots/executive.png)
 
 ## What this is
 
@@ -37,6 +38,17 @@ The data has a story built in, and the UI should make it obvious: Germany is off
 sharp dip in March 2026, Italy and Brazil are at risk, and China, Japan and the United States are
 on or ahead of plan.
 
+## Screenshots
+
+|                                                                                                    |                                                                                          |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| ![Analyst view: radar comparison and regions](docs/screenshots/analyst.png)                        | ![A cited answer about Germany's March dip](docs/screenshots/assistant-cited-answer.png) |
+| Analyst view: the regions table and the market comparison                                          | A streamed answer with confidence, evidence chips and the source data card               |
+| ![The assistant answering about the view on screen](docs/screenshots/assistant-context-answer.png) | ![The command palette](docs/screenshots/command-palette.png)                             |
+| Asked "How is this market doing?" while looking at Germany                                         | Cmd+K jumps to any region, market or product                                             |
+| ![The alert form after an empty submit](docs/screenshots/alerts-form-errors.png)                   | ![A failed save rolled back, with Retry](docs/screenshots/alerts-rollback.png)           |
+| The alert form's error summary, linked to each field                                               | A save forced to fail: the rule is rolled back and the toast offers Retry                |
+
 ## Design
 
 I designed every screen before writing code:
@@ -47,7 +59,7 @@ state of the assistant, the alert form, the accessible alternatives and keyboard
 design tokens, and the map component. The numbers on it are the real ones from `data.json`, and
 the map uses the same world-atlas shapes the code uses.
 
-## Running it
+## Quick setup
 
 Needs Node 22 or newer and pnpm 10 (`corepack enable` picks the pinned version).
 
@@ -78,6 +90,7 @@ go to the browser console and nothing extra is downloaded.
 | Styling and components  | Tailwind CSS, shadcn/ui (Radix primitives), design tokens as CSS variables          |
 | Charts                  | Recharts (time-series, radar), custom SVG with d3-geo (map), custom grid (heat map) |
 | Tables                  | TanStack Table                                                                      |
+| Command palette         | cmdk (through shadcn/ui's Command), in a Radix dialog                               |
 | Forms and feedback      | React Hook Form + Zod resolver; sonner for toasts (announced, with an action)       |
 | Streaming               | `fetch` + `ReadableStream` + `AbortController` over Server-Sent Events              |
 | Component workbench     | Storybook with the a11y addon                                                       |
@@ -87,58 +100,173 @@ go to the browser console and nothing extra is downloaded.
 
 The reasons behind each choice are in [Decisions so far](#decisions-so-far).
 
-## Project structure _(partly built)_
+## Architecture overview
+
+The app is one TanStack Start project: React on the client, a small server (Nitro) for the API
+routes and server rendering, deployed to Vercel as one unit.
+
+```mermaid
+flowchart LR
+  subgraph Server["Server (Nitro on Vercel)"]
+    data[("data.json<br/>validated with Zod")]
+    chatApi["/api/chat<br/>SSE mock"]
+    alertsApi["/api/alerts<br/>rules in memory"]
+    vitalsApi["/api/vitals"]
+  end
+  subgraph Client["Browser"]
+    query["TanStack Query<br/>server state"]
+    url["URL search params<br/>view state (Zod)"]
+    domain["domain/*<br/>pure functions"]
+    ui["Dashboard + Assistant<br/>components"]
+    chatState["useChatStream<br/>reducer"]
+  end
+  data --> query
+  alertsApi <--> query
+  chatApi -- "token, token, ..., done" --> chatState
+  query --> domain
+  url --> domain
+  domain --> ui
+  chatState --> ui
+  ui -- "drill, period, mode" --> url
+  ui -- "web vitals" --> vitalsApi
+```
+
+**The layers, from the bottom:**
+
+- `contract/`: Zod schemas for everything that crosses a boundary (the dataset, chat events,
+  alert rules, web vitals, the URL). Types come from the schemas, never written twice.
+- `domain/`: pure functions over the dataset. Aggregation, KPIs, statuses, matching alert rules,
+  resolving citations, formatting. No React, no I/O, so they're unit tested on their own. Every
+  number on screen comes from here, from the monthly rows, which is why the map, the tiles, the
+  assistant's evidence and the alert markers always agree.
+- `state/`: where data comes from. TanStack Query for server state, the URL for view state.
+- `ui/`: design-system primitives (shadcn/ui, restyled with our tokens).
+- `dashboard/`, `chat/`, `alerts/`: feature components. One component per file, each with its
+  own test and story.
+- `routes/`: pages and API routes. Pages read the URL, compute what they need with the domain
+  functions and pass it down as props.
+
+**Server state vs client state.** The dataset and the alert rules are server state, owned by
+TanStack Query: loaded in the route loader (server-rendered on the first visit, cached after),
+and the alert rules are saved with an optimistic mutation. Everything the user is looking at
+(the drill path, period, mode, map metric, compared markets) is in the URL, validated by a Zod
+schema, so it survives a reload, works with Back and can be shared. What doesn't need to
+survive (the chat session, an open dialog, a table's sort) is local component state; the chat
+uses a reducer. There's no global store: nothing needed one.
+
+**Data flow of a drill.** Clicking Germany on the map is a real link that changes the URL. The
+router validates the search params, the page derives the scope, the domain functions compute
+that scope's KPIs, series and children, and every panel re-renders from those props. The
+assistant's citation chips use the same links, so "show me the evidence" is just navigation.
+
+### Project structure
 
 ```
 src/
   routes/
-    __root.tsx           App shell and providers (QueryClient, theme, error tracking)
+    __root.tsx           App shell and providers (QueryClient, toasts, error tracking)
     index.tsx            The console page; its search params are the view state
+    alerts.tsx           The alert rules page
     api/data.ts          GET: the dataset, validated with Zod (stands in for a real API)
     api/chat.ts          POST: the mock assistant, streams Server-Sent Events
     api/alerts.ts        GET/PUT: alert rules, kept in memory (can be forced to fail)
+    api/vitals.ts        POST: Web Vitals from real visits, validated and logged
   contract/              Zod schemas and the types inferred from them
-  server/                Server-only logic behind the API routes (the mock assistant)
+  server/                Server-only logic behind the API routes (mock assistant, rule
+                         store, vitals)
   observability/         Error reporting (Sentry, when configured) and Web Vitals
   domain/                Pure functions, no React and no I/O: aggregation, KPIs,
-                         scope insights, number/date formatting, citation resolution,
-                         checking answers against the data
+                         scope insights, alert matching, view summaries, comparisons,
+                         number/date formatting, citation resolution
   state/                 View-state schema (URL), data hooks (TanStack Query)
   chat/                  Stream parser, chat reducer hook, chat components
-  dashboard/             Header, breadcrumb, KPI tiles, risk list, map (with its
-                         pre-projected shapes), revenue trend, breakdown table, and
-                         and, in the analyst view, the radar comparison, growth heat
-                         map and sortable markets table
+  dashboard/             Header (with the command palette), breadcrumb, KPI tiles, risk
+                         list, map, revenue trend, breakdown table, and in the analyst
+                         view the radar comparison, growth heat map and markets table
   alerts/                The alert rules page: rule list, rule form, error summary,
                          live preview of matching markets
   ui/                    The design system: shadcn/ui primitives restyled with the tokens
-                         (button, toggle group, native select, card, table, textarea,
-                         badge, skeleton) and shared pieces built on them (chart frame,
-                         error boundary and its fallbacks, status shape and badge)
-scripts/                 build-map-geometry.mjs: projects the map shapes once
+                         (button, inputs, selects, radio, checkbox, switch, dialog,
+                         command, card, table, badge, skeleton, toaster) and shared pieces
+                         built on them (chart frame, error boundaries, skip link)
   data/                  data.json and fixtures.json from the starter pack
-tests/e2e/               Playwright tests
+  test/                  Test helpers: fixtures, MSW handlers, a scripted chat stream
+scripts/                 build-map-geometry.mjs: projects the map shapes once
+tests/e2e/               Playwright tests (journeys, accessibility, keyboard)
 .storybook/              Storybook config and decorators
 ```
 
 Every component lives in its own file, with its own test (`*.test.tsx`) and its own story
 (`*.stories.tsx`) next to it. Screens are composed from the primitives in `ui/`, so there are no
 hand-built buttons, selects or toggles inside feature code.
-Built so far: the app shell and design tokens, the contracts (`contract/`), the domain
-layer (`domain/`), the dataset query and URL view state (`state/`), both API routes, the mock
-assistant, the assistant panel (`chat/`), the executive dashboard (`dashboard/`: header with
-drill path, period and number format, KPI tiles, map with Europe inset, needs-attention list,
-revenue trend, breakdown down to products), the analyst view (radar comparison of up to four
-markets kept in the URL, a markets-by-month growth heat map you can drive from the keyboard,
-and a sortable table of every market), and the full check pipeline (pre-push hook and CI).
-Also built: the alert rules page with its form and the alert markers on the dashboard. Still
-to come: the extra polish listed in the roadmap.
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
 and `domain/` know nothing about React, so the numbers can be tested on their own. Components
 read state and render; they don't calculate business rules.
 
-## Decisions so far
+## Productionising it
+
+What's in the repo, and what I'd add for real users.
+
+**Performance.**
+
+- The map and the Recharts charts are lazy-loaded, so first paint doesn't wait for them. The
+  dashboard route's own JavaScript went from 169 KB to 28 KB gzipped; Recharts (93 KB gzipped)
+  arrives after. The table alternatives are never lazy.
+- The first visit is server-rendered with the data already in it, so there's no loading flash.
+- Streaming doesn't jank: tokens are appended through a reducer, the answer area is
+  `aria-busy` while it streams, and a screen reader hears the answer once, at the end.
+- Client JavaScript from `pnpm build` (raw / gzip), before and after splitting:
+
+  | Chunk                                    | Before          | After           |
+  | ---------------------------------------- | --------------- | --------------- |
+  | Shared entry (React, router, Query, Zod) | 518 KB / 159 KB | 519 KB / 159 KB |
+  | Dashboard route                          | 589 KB / 169 KB | 92 KB / 28 KB   |
+  | Recharts (lazy)                          | in the route    | 320 KB / 93 KB  |
+  | Revenue trend chart (lazy)               | in the route    | 96 KB / 25 KB   |
+  | Map with world geometry (lazy)           | in the route    | 54 KB / 19 KB   |
+  | Comparison radar (lazy)                  | in the route    | 33 KB / 9 KB    |
+
+- Budgets I'd enforce in CI with more time: LCP under 2.5 s, INP under 200 ms, CLS under 0.1
+  (the web-vitals "good" thresholds), and a size limit on the entry chunk.
+
+**Observability.**
+
+- Errors: Sentry, errors only (no tracing or replay), loaded on demand. Every handled error goes
+  through one `reportError` function with tags (`section`, `feature: chat`, `feature: alerts`).
+  The live deploy has it on.
+- Real-user metrics: `web-vitals` sends LCP, INP, CLS, FCP and TTFB to `/api/vitals`, which
+  validates and logs them. In production I'd send them to Sentry or an analytics store and
+  alert on the 75th percentile.
+
+**Resilience.**
+
+- Error boundaries around every panel and the assistant: one broken chart shows a "couldn't be
+  drawn" card with Retry and a link to its table, and the rest of the page keeps working.
+- Both pages have loading and error states (with Try again, which reruns the loader).
+- A malformed URL falls back to defaults instead of crashing. A citation that doesn't match the
+  data is still listed, struck through with the reason, instead of being hidden.
+- Model output is rendered as text only. There's no `dangerouslySetInnerHTML` anywhere.
+- The chat handles a stream that stops without a final event (marked as cut off, with Retry),
+  an error event, and the user pressing Stop or Esc (the request is aborted).
+
+**Build, serve, cache.**
+
+- `vite build` produces a Nitro server and hashed static assets. Vercel serves the assets with
+  `Cache-Control: public, max-age=31536000, immutable` and Brotli; the HTML revalidates on every
+  request; `/api/data` is cached for an hour at the edge; the chat stream and the alert rules
+  are never cached.
+
+**CI/CD.**
+
+- A pre-push git hook runs `pnpm verify`: type check, lint, formatting, unit and component
+  tests, story tests with accessibility checks, end-to-end tests on a production build, and the
+  Storybook build. GitHub Actions runs the same gate on every push and pull request.
+- Vercel deploys every push to `main`. Storybook is a second Vercel project.
+- For a team: protected `main`, pull requests with preview deploys, and the same gate required
+  before merge.
+
+## Front-end approach and decisions
 
 Each entry: what I picked, what I weighed against it, and why.
 
@@ -321,6 +449,11 @@ them a small `DrillActions` object, which keeps them easy to test and story. Dri
 picking a month add a history entry, so Back walks back up the path; display toggles (mode, map
 metric, number format) replace the entry, so Back isn't filled with toggle clicks.
 
+The command palette (Search in the top bar, or Cmd+K / Ctrl+K) is a shortcut into the same drill
+path: picking a region, market or product calls the same `DrillActions`, so the period is kept
+and Back works as usual. I replaced cmdk's fuzzy matching with plain word matching, because
+fuzzy matching ranked "North America" first for "germ".
+
 ### Trust: AI text and source data side by side
 
 Each answer sits in a container clearly labelled as AI-generated. Under it, a "Source data" card
@@ -334,6 +467,22 @@ sentence each citation supports, so inline markers would be invented. The code n
 evidence per answer instead, and the same numbers label the rows of the source data card. A
 citation that points at nothing in the dataset is still listed (hiding it would overstate the
 evidence), struck through, with the reason.
+
+### The assistant knows what you're looking at
+
+Every question is sent with the view on screen (the drill scope and the month). Ask "How is this
+market doing?" while looking at Germany and the answer is about Germany in that month: revenue
+against forecast, growth on the year before, the status, the weakest product, and the latest
+anomaly, each one cited so it can be checked and clicked. The empty assistant offers "Summarise
+Germany, May 2026" as its first suggestion, and each question keeps a small "Asked about" note,
+because the conversation stays while you drill elsewhere and an old answer about Germany shouldn't
+read as being about Italy.
+
+I want to be clear about what this is: templated text filled with numbers from the same functions
+the dashboard uses, not a model. It can describe a view, not reason about it. The canned answers
+still win for their own questions, a question about the future still gets "I can't answer that",
+and a question nothing matches gets the view summary marked low confidence, saying it didn't
+understand rather than pretending it did.
 
 ### Alert rules change the dashboard
 
@@ -360,37 +509,9 @@ that's acceptable, and a real product would put them in a database.
 The assignment is explicit that the AI is meant to be faked. Alert rules are kept in memory, and
 a switch forces a save to fail so the rollback can be seen working.
 
-### Errors, Web Vitals and bundle size
+## Accessibility
 
-Every error the app catches and handles (a crashed chart or section, a failed or cut-off chat
-answer, a failed alert save) goes through one function, `reportError`, tagged with where it
-happened (`section`, `feature: chat`, `feature: alerts`). With a Sentry DSN configured, that is
-Sentry; without one, the console. The Sentry SDK is loaded on demand and only when a DSN is set,
-and it reports errors only: no tracing or session replay, which would add weight and collect
-more than a demo needs. The live deploy has a DSN set in Vercel, and its errors arrive in Sentry
-tagged with the environment (production or preview).
-
-Core Web Vitals (LCP, INP, CLS, FCP, TTFB) are measured with the `web-vitals` library and sent
-to `POST /api/vitals`, which validates them with a Zod contract and logs one line each (visible
-in the Vercel function logs). A real product would forward them to its monitoring.
-
-The map and the two Recharts charts are loaded as separate chunks (`React.lazy`). The server
-still renders them into the HTML, so nothing changes on screen; what changes is that the
-dashboard's own code no longer carries the charting library and the world geometry, so the rest
-of the page becomes interactive without waiting for them. The tables that stand in for the
-charts are not lazy. Client JavaScript from `pnpm build` (raw / gzip):
-
-| Chunk                                    | Before          | After           |
-| ---------------------------------------- | --------------- | --------------- |
-| Shared entry (React, router, Query, Zod) | 518 KB / 159 KB | 519 KB / 159 KB |
-| Dashboard route                          | 589 KB / 169 KB | 92 KB / 28 KB   |
-| Recharts (lazy)                          | in the route    | 320 KB / 93 KB  |
-| Revenue trend chart (lazy)               | in the route    | 96 KB / 25 KB   |
-| Map with world geometry (lazy)           | in the route    | 54 KB / 19 KB   |
-| Comparison radar (lazy)                  | in the route    | 33 KB / 9 KB    |
-
-### Accessibility is tested, not just intended
-
+The target is WCAG 2.1 AA, and it's part of "done" for every component, not a later pass.
 Three layers check it. Every story runs axe through the Storybook a11y addon, and a violation
 fails the run. A Playwright spec runs axe (WCAG 2.1 AA) on whole pages: both dashboard views, a
 drilled region, market and product, the alerts page with and without errors, and the chat after
@@ -409,10 +530,87 @@ What the pass changed:
 - error and loading states for both pages.
 
 Status is never shown by colour alone: it always has a shape and a word. `prefers-reduced-motion`
-turns off the remaining animations. I haven't done a session with a real screen reader yet; the
-checks cover roles, names and live regions.
+turns off the remaining animations. Every chart has a table alternative, and the map and the heat
+map are keyboard-reachable data points with full spoken labels.
 
-### Pushing straight to `main` (an MVP exception)
+A pass with VoiceOver found five problems no automated check had caught, all fixed with a test
+first: focus was lost after a suggested question (the button disappears), the finished answer
+wasn't announced, the form's error summary was read three times and without its problems, and
+the evidence chips didn't say what they were. Automated checks are the floor, not the proof.
+
+What I'd add: testing with NVDA and JAWS, not only VoiceOver; checks of what is actually
+announced, not just the markup; a Windows high-contrast (forced colours) pass; and a 400% zoom
+reflow check on the dashboard.
+
+## Testing
+
+| Layer      | Tool                           | What it covers                                                                                                                                                                                            |
+| ---------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit       | Vitest                         | Domain functions (KPIs, aggregation, alert matching, citations, formatting), the Zod contracts, the mock chat server, the alert store                                                                     |
+| Component  | Vitest + Testing Library       | Every component's states; the chat panel through its real reducer with a scripted stream (streaming, stop, abstain, low confidence, error, retry); the alert form (validation, optimistic save, rollback) |
+| Stories    | Storybook + Vitest in Chromium | Every component state as a story; each story runs as a test with axe, and an accessibility violation fails it                                                                                             |
+| End to end | Playwright, production build   | Drilling and the URL, the analyst view, the assistant, creating and rolling back an alert, axe on whole pages, keyboard-only journeys                                                                     |
+
+At the time of writing: 450 unit and component tests, 308 story tests and 39 end-to-end tests,
+all run by `pnpm verify` before every push and again in CI.
+
+How: tests go through what the user sees (roles and accessible names), not implementation
+details, so they double as accessibility checks. The network is only faked through MSW or a
+scripted transport, never by mocking modules. Bug fixes start with a failing test.
+
+What I skipped, on purpose:
+
+- Visual regression (screenshots in CI). Worth it for a design system with a team; for one
+  person, reviewing the stories was enough.
+- Cross-browser end-to-end runs. Only Chromium runs in CI.
+- Automated screen reader output. The semantics are tested, and I did a VoiceOver pass by hand,
+  which found five issues that no automated check caught (they're fixed).
+- Load or performance tests: there's no real backend to load.
+
+## Key technical decisions
+
+The reasoning for each is in [Front-end approach and decisions](#front-end-approach-and-decisions);
+these are the ones that shaped the most code.
+
+1. **Every number comes from the monthly rows.** The source data's own totals disagreed with
+   each other, so the app recomputes everything from one fact table. The map, the tiles, the
+   assistant's evidence and the alert markers can't contradict each other.
+2. **The view lives in the URL**, validated by Zod, with defaults stripped. Sharing, reload and
+   Back come for free, and a bad link degrades to a sensible view instead of crashing.
+3. **Citations are links.** An answer's evidence drills the dashboard through the same routing
+   as a click on the map, so checking a claim is one click and uses no special code path.
+4. **Streaming with `fetch` and a reader, not `EventSource`**, so the question can be POSTed and
+   Stop can abort the request.
+5. **One Zod contract per boundary**, shared by the client and the server: the alert form and
+   the alerts API refuse exactly the same input.
+6. **A custom SVG map and heat map, Recharts for the rest.** The map needed keyboard-reachable
+   countries, an inset for Europe and full control of the labels; the standard charts didn't.
+7. **Optimistic alert saves with exact rollback**, and a switch to make the next save fail, so
+   the failure path can be seen, not just claimed.
+
+## Engineering standards
+
+Followed (written down in [`CLAUDE.md`](CLAUDE.md), so they apply to me and to the AI alike):
+
+- Strict TypeScript with `noUncheckedIndexedAccess`; no `any`, no `@ts-ignore`, no unexplained
+  non-null assertions.
+- Zod at every boundary, types inferred from schemas.
+- Domain logic as pure functions; derived data computed, never stored.
+- One component per file, each with its own test and story; a TSDoc comment on every export and
+  a header comment on every module, explaining why rather than what.
+- Conventional Commits, small commits that each pass the gate.
+- Nothing is pushed unless every check passes, locally and in CI.
+- WCAG 2.1 AA as part of "done", not a later pass.
+
+Skipped, and why:
+
+- Pull requests and code review: I push straight to `main` (see below).
+- Coverage thresholds: I'd rather test the behaviour that matters than chase a number.
+- A changelog and versioning: nothing consumes this as a package.
+- Translating the interface text: numbers, currencies and dates follow the chosen locale
+  (`Intl`), but the copy is English only.
+
+### Pushing straight to `main`
 
 Commits go straight to `main` here. I'm doing that because this is an MVP built by one person on
 a two-day deadline, with no one else to review a pull request. On a real project with a real team
@@ -424,7 +622,53 @@ What doesn't change is the quality gate: nothing is pushed until type checking, 
 unit and component tests, Playwright end-to-end tests and the builds all pass. The rules are in
 [`CLAUDE.md`](CLAUDE.md).
 
-## Coming next
+<!-- REWRITE IN YOUR OWN WORDS before submitting: the spec asks for your thoughts here. -->
 
-Setup instructions, architecture overview, productionising, accessibility, testing, engineering
-standards, how I used AI tools, and what I'd do with more time.
+## How I used AI tools
+
+- **Workflow:** I designed every screen first, on a canvas, with real numbers from the data.
+  I wrote a plan with milestones and a decision log before any code. Then I built milestone by
+  milestone with Claude Code, reviewing each one in the browser before moving on.
+- **Making it repeatable:** `CLAUDE.md` holds the project rules (checks before every push,
+  naming, comments, state, tests, accessibility, scope). The same pre-push hook and CI gate
+  apply to AI-written code as to mine, so nothing lands unless it type-checks, lints, and passes
+  unit, story, accessibility and end-to-end tests. Project skills in `.claude/skills` hold this
+  Storybook version's rules for writing and testing stories. A hook makes the agent search for
+  an existing file and say who will use a new one before creating it, which stops it from
+  scattering near-duplicates.
+- **Sub-agents:** for larger milestones I had it split the work into parallel agents with
+  explicit file boundaries (for example, the alerts page and the dashboard markers), then
+  reviewed and integrated the results.
+- **Where I rejected or corrected its output:**
+  - Early components were built inline in big files, with no shadcn/ui primitives and no
+    stories, against the plan. I had it redo them: every component in its own file with its own
+    test and story.
+  - It marked work as done that wasn't: Sentry was "wired" with no project and no DSN, and the
+    screen reader pass was ticked without anyone listening. Both went back to open until they
+    were really done.
+  - Its automated accessibility checks all passed, but testing with VoiceOver found five real
+    problems: focus lost after a suggested question, the answer not announced, the form's error
+    summary read three times and without its problems, and evidence chips without context.
+    Automated checks are a floor, not proof.
+  - Stories named "Off" or "Empty" showed the opposite state, because their play functions
+    clicked or typed on load. Green in the test results, wrong to a human.
+  - The figures in the source data disagreed with each other. Instead of patching, we rebuilt
+    every number from the monthly rows, so there's one source of truth.
+- **Do's:** give it the rules in writing; make it prove things with tests and screenshots;
+  review in the browser, not only in the diff; keep decisions in a log it can read.
+- **Don'ts:** don't accept "done" without evidence; don't let it loosen a check to get green;
+  don't let it write the parts that need my judgement.
+
+<!-- REWRITE IN YOUR OWN WORDS before submitting. -->
+
+## What I'd do differently with more time
+
+- A screen reader pass beyond VoiceOver (NVDA, JAWS), and automated checks of what is
+  announced.
+- Performance budgets enforced in CI (bundle size and Lighthouse) instead of measured by hand.
+- Alert rules in a real store with users, so they survive restarts, plus role-based access at
+  the UI layer (who can create rules) behind a stub login.
+- A live mode: new months arriving on a timer, animating changes without losing the selection.
+- A growth-vs-share bubble chart with brushing that narrows the table, as a second advanced
+  view.
+- Visual regression tests on the stories.
