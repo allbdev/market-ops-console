@@ -45,28 +45,43 @@ state of the assistant, the alert form, the accessible alternatives and keyboard
 design tokens, and the map component. The numbers on it are the real ones from `data.json`, and
 the map uses the same world-atlas shapes the code uses.
 
+## Running it
+
+Needs Node 22 or newer and pnpm 10 (`corepack enable` picks the pinned version).
+
+```bash
+pnpm install                          # also points git at .githooks/, so the push gate is on
+pnpm exec playwright install chromium # browser for story and end-to-end tests
+pnpm dev                              # http://localhost:3000
+pnpm storybook                        # http://localhost:6006
+pnpm verify                           # every check the pre-push hook and CI run
+```
+
+The assistant is a mock. Ask it about Germany, at-risk markets, the portfolio, or next year to
+see the different answer types; "force error" makes it fail on purpose.
+
 ## Tech stack
 
-| Area | Choice |
-|---|---|
-| Language | TypeScript (strict, no `any`) |
-| Framework | React with [TanStack Start](https://tanstack.com/start) (Vite) |
-| Routing and URL state | TanStack Router, search params validated with Zod |
-| Server state | TanStack Query |
-| Contract and validation | Zod (dataset, stream events, API responses, forms) |
-| Styling and components | Tailwind CSS, shadcn/ui (Radix primitives), design tokens as CSS variables |
-| Charts | Recharts (time-series, radar), custom SVG with d3-geo (map), custom grid (heat map) |
-| Tables | TanStack Table |
-| Forms | React Hook Form + Zod resolver |
-| Streaming | `fetch` + `ReadableStream` + `AbortController` over Server-Sent Events |
-| Component workbench | Storybook with the a11y addon |
-| Testing | Vitest, React Testing Library, Playwright |
-| Observability | Sentry, `web-vitals` |
-| Deploy and CI | Vercel, GitHub Actions |
+| Area                    | Choice                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Language                | TypeScript (strict, no `any`)                                                       |
+| Framework               | React with [TanStack Start](https://tanstack.com/start) (Vite)                      |
+| Routing and URL state   | TanStack Router, search params validated with Zod                                   |
+| Server state            | TanStack Query                                                                      |
+| Contract and validation | Zod (dataset, stream events, API responses, forms)                                  |
+| Styling and components  | Tailwind CSS, shadcn/ui (Radix primitives), design tokens as CSS variables          |
+| Charts                  | Recharts (time-series, radar), custom SVG with d3-geo (map), custom grid (heat map) |
+| Tables                  | TanStack Table                                                                      |
+| Forms                   | React Hook Form + Zod resolver                                                      |
+| Streaming               | `fetch` + `ReadableStream` + `AbortController` over Server-Sent Events              |
+| Component workbench     | Storybook with the a11y addon                                                       |
+| Testing                 | Vitest, React Testing Library, Playwright                                           |
+| Observability           | Sentry, `web-vitals`                                                                |
+| Deploy and CI           | Vercel, GitHub Actions                                                              |
 
 The reasons behind each choice are in [Decisions so far](#decisions-so-far).
 
-## Project structure _(planned)_
+## Project structure _(partly built)_
 
 ```
 src/
@@ -77,6 +92,7 @@ src/
     api/chat.ts          POST: the mock assistant, streams Server-Sent Events
     api/alerts.ts        GET/PUT: alert rules, kept in memory (can be forced to fail)
   contract/              Zod schemas and the types inferred from them
+  server/                Server-only logic behind the API routes (the mock assistant)
   domain/                Pure functions, no React and no I/O: aggregation, KPIs,
                          number/date formatting, citation resolution
   state/                 View-state schema (URL), data hooks (TanStack Query)
@@ -91,6 +107,9 @@ tests/e2e/               Playwright tests
 ```
 
 Stories (`*.stories.tsx`) and tests (`*.test.ts(x)`) sit next to the code they cover.
+Built so far: the app shell, the design tokens, `contract/chat.ts`, the mock assistant
+(`server/mock-chat.ts` and `routes/api/chat.ts`), `ui/status-badge.tsx`, and the full check
+pipeline (pre-push hook and CI).
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
 and `domain/` know nothing about React, so the numbers can be tested on their own. Components
@@ -128,6 +147,11 @@ Working with the real numbers changed some choices:
   to plan" while the data has it off track. So under each answer there's a "Check against the
   data" note that compares the claim with the real numbers. That's my addition, not something the
   assignment asks for, and it's the kind of thing I'd want as a user who has to act on the answer.
+
+The first automated accessibility run changed one colour: the "at risk" amber from the canvas
+(#B25E00) measured 4.3:1 on the page background, just under AA. The code uses #A35600, which
+passes on every surface. The canvas keeps the original, so the code is the source of truth for
+colours now.
 
 ### Framework: TanStack Start over Next.js
 
