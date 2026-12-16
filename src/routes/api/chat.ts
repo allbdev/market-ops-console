@@ -1,13 +1,15 @@
 /**
  * `POST /api/chat`: the mock assistant endpoint.
  *
- * Takes `{ question }`, picks a canned fixture and streams its answer as Server-Sent Events.
+ * Takes `{ question, context }`, picks an answer (a canned fixture, or a summary of the view in
+ * `context`) and streams it as Server-Sent Events.
  * A port of the starter pack's reference route to a TanStack Start server route; the logic
  * lives in `src/server/mock-chat.ts`, this file only handles HTTP.
  */
 import { createFileRoute } from '@tanstack/react-router'
 import { ChatRequestSchema, FixturesFileSchema } from '#/contract/chat'
-import { pickFixture, streamFixture } from '#/server/mock-chat'
+import { loadDataset } from '#/server/dataset'
+import { pickAnswer, streamFixture } from '#/server/mock-chat'
 import rawFixtures from '#/data/fixtures.json'
 
 /** Delay between streamed words. Slow enough to see streaming, fast enough not to annoy. */
@@ -30,7 +32,7 @@ export const Route = createFileRoute('/api/chat')({
           )
         }
 
-        const fixture = pickFixture(parsed.data.question, fixtures)
+        const fixture = pickAnswer(parsed.data.question, parsed.data.context, fixtures, loadDataset())
         // request.signal aborts when the client disconnects (for example after pressing Stop),
         // which ends the stream on the server too.
         const stream = streamFixture(fixture, { delayMs: TOKEN_DELAY_MS, signal: request.signal })

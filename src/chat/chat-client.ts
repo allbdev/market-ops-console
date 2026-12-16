@@ -7,11 +7,18 @@
  * `ChatTransport` type, not on this module, so tests and stories can pass a scripted transport
  * instead of faking the network.
  */
-import type { ChatEvent } from '#/contract/chat'
+import type { ChatContext, ChatEvent } from '#/contract/chat'
 import { createSseParser } from './sse-parser'
 
-/** Sends a question and yields the answer's events. Must stop when `signal` aborts. */
-export type ChatTransport = (question: string, signal: AbortSignal) => AsyncIterable<ChatEvent>
+/**
+ * Sends a question, with the view it is about when there is one, and yields the answer's
+ * events. Must stop when `signal` aborts.
+ */
+export type ChatTransport = (
+  question: string,
+  signal: AbortSignal,
+  context?: ChatContext,
+) => AsyncIterable<ChatEvent>
 
 /** A failure before any answer streamed (bad request, server down). `message` is shown to users. */
 export class ChatRequestError extends Error {
@@ -27,11 +34,11 @@ async function describeFailedResponse(response: Response): Promise<string> {
 }
 
 /** The real transport: `POST /api/chat`, read as Server-Sent Events. */
-export const streamChat: ChatTransport = async function* streamChat(question, signal) {
+export const streamChat: ChatTransport = async function* streamChat(question, signal, context) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, context }),
     signal,
   })
 

@@ -48,3 +48,25 @@ test('a failed answer can be retried', async ({ page }) => {
   await expect(assistant.getByRole('alert')).toContainText('The assistant couldn’t answer')
   await expect(assistant.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
+
+test('a question about the view on screen is answered from that view’s data', async ({ page }) => {
+  await page.goto('/?market=de')
+  const assistant = page.getByRole('complementary', { name: 'Assistant' })
+
+  await assistant.getByLabel('Ask about the data').fill('How is this market doing?')
+  await assistant.getByRole('button', { name: 'Ask' }).click()
+
+  const answer = assistant.getByRole('article', { name: 'Assistant answer' })
+  await expect(answer).toContainText('Germany, May 2026: Revenue was', { timeout: 15_000 })
+  await expect(answer).toContainText('92.2% of forecast')
+  await expect(answer.getByText('High confidence')).toBeVisible({ timeout: 15_000 })
+
+  // The product furthest behind forecast is cited; following it drills into that product.
+  await answer.getByRole('button', { name: /Nuvora in Germany, May 2026/ }).click()
+  await expect(page).toHaveURL(/product=nuvora/)
+  // The header now follows the new view, and the old answer still says what it was about.
+  await expect(assistant.getByText('Answering about').locator('..')).toContainText(
+    'Nuvora in Germany, May 2026',
+  )
+  await expect(assistant.getByText('Asked about Germany, May 2026')).toBeVisible()
+})

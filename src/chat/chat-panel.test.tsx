@@ -6,14 +6,16 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { ChatEvent } from '#/contract/chat'
+import type { ChatContext, ChatEvent } from '#/contract/chat'
 import { dataset } from '#/test/dataset'
 import { createScriptedTransport, tokensFor } from '#/test/scripted-transport'
 import { ChatPanel } from './chat-panel'
 import { SUGGESTED_QUESTIONS } from './suggested-questions'
 import { CUT_OFF_MESSAGE } from './use-chat-stream'
 
-function renderPanel() {
+const GERMANY_VIEW: ChatContext = { scope: { level: 'market', marketId: 'de' }, period: '2026-05' }
+
+function renderPanel({ context }: { context?: ChatContext } = {}) {
   const scripted = createScriptedTransport()
   const onSelectCitation = vi.fn()
   const user = userEvent.setup()
@@ -21,7 +23,8 @@ function renderPanel() {
     <ChatPanel
       dataset={dataset}
       locale="en-US"
-      contextLabel="Portfolio, May 2026"
+      contextLabel={context ? 'Germany, May 2026' : 'Portfolio, May 2026'}
+      context={context}
       onSelectCitation={onSelectCitation}
       transport={scripted.transport}
     />,
@@ -119,6 +122,39 @@ describe('ChatPanel', () => {
     await waitFor(() =>
       expect(liveRegion).toHaveTextContent('Answer complete. High confidence. Germany fell.'),
     )
+  })
+
+  it('sends the view on screen with the question, and notes it under the question', async () => {
+    const { scripted, user } = renderPanel({ context: GERMANY_VIEW })
+    await ask(user, 'How is this market doing?')
+    expect(scripted.latest().context).toEqual(GERMANY_VIEW)
+    expect(screen.getByText('Asked about Germany, May 2026')).toBeInTheDocument()
+  })
+
+  it('offers a question about the view first, sent with that view', async () => {
+    const { scripted, user } = renderPanel({ context: GERMANY_VIEW })
+    const suggestions = screen.getAllByRole('button').map((button) => button.textContent)
+    expect(suggestions[0]).toBe('Summarise Germany, May 2026')
+    await user.click(screen.getByRole('button', { name: 'Summarise Germany, May 2026' }))
+    expect(scripted.latest().question).toBe('Summarise Germany, May 2026')
+    expect(scripted.latest().context).toEqual(GERMANY_VIEW)
+  })
+
+  it('sends no view and shows no note when the panel has no view', async () => {
+    const { scripted, user } = renderPanel()
+    expect(screen.queryByRole('button', { name: /^Summarise/ })).not.toBeInTheDocument()
+    await ask(user, 'Why did Germany dip?')
+    expect(scripted.latest().context).toBeUndefined()
+    expect(screen.queryByText(/^Asked about/)).not.toBeInTheDocument()
+  })
+
+  it('retries a question about the same view it was first asked about', async () => {
+    const { scripted, user } = renderPanel({ context: GERMANY_VIEW })
+    await ask(user, 'How is this market doing?')
+    await emit(scripted, { type: 'error', message: 'Timed out.' })
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(scripted.channels).toHaveLength(2)
+    expect(scripted.latest().context).toEqual(GERMANY_VIEW)
   })
 
   it('drills into a citation when its chip is clicked', async () => {

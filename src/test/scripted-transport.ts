@@ -7,10 +7,12 @@
  * channel the way a real cancelled request would.
  */
 import type { ChatTransport } from '#/chat/chat-client'
-import type { ChatEvent } from '#/contract/chat'
+import type { ChatContext, ChatEvent } from '#/contract/chat'
 
 interface Channel {
   question: string
+  /** The view sent with the question, if any. */
+  context: ChatContext | undefined
   signal: AbortSignal
   emit: (event: ChatEvent) => void
   end: () => void
@@ -20,6 +22,7 @@ interface Channel {
 function openChannel(
   question: string,
   signal: AbortSignal,
+  context: ChatContext | undefined,
 ): { channel: Channel; events: AsyncIterable<ChatEvent> } {
   const queue: Array<ChatEvent> = []
   let ended = false
@@ -50,6 +53,7 @@ function openChannel(
 
   const channel: Channel = {
     question,
+    context,
     signal,
     emit: (event) => {
       queue.push(event)
@@ -72,8 +76,8 @@ function openChannel(
 export function createScriptedTransport() {
   const channels: Array<Channel> = []
 
-  const transport: ChatTransport = (question, signal) => {
-    const { channel, events } = openChannel(question, signal)
+  const transport: ChatTransport = (question, signal, context) => {
+    const { channel, events } = openChannel(question, signal, context)
     channels.push(channel)
     return events
   }

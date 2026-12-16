@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { dataset } from '#/test/dataset'
-import { childScopes, scopeKey, scopeName, scopePath } from './scope'
+import { childScopes, scopeKey, scopeLongName, scopeName, scopePath } from './scope'
 
 describe('scopePath', () => {
   it('builds the full breadcrumb for a product', () => {
@@ -29,5 +29,16 @@ describe('childScopes', () => {
     ])
     expect(childScopes(dataset, { level: 'market', marketId: 'de' })).toHaveLength(5)
     expect(childScopes(dataset, { level: 'product', marketId: 'de', productId: 'veltrix' })).toEqual([])
+  })
+})
+
+describe('scopeLongName', () => {
+  it('names a product with its market, and anything else as scopeName does', () => {
+    // The assistant header said "Veltrix" while the answer said "Veltrix in Germany".
+    expect(scopeLongName(dataset, { level: 'product', marketId: 'de', productId: 'veltrix' })).toBe(
+      'Veltrix in Germany',
+    )
+    expect(scopeLongName(dataset, { level: 'market', marketId: 'de' })).toBe('Germany')
+    expect(scopeLongName(dataset, { level: 'portfolio' })).toBe('Portfolio')
   })
 })

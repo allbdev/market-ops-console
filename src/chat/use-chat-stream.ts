@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { chatReducer, isStreaming } from './chat-reducer'
-import type { ChatTurn } from './chat-reducer'
+import type { AskedAbout, ChatTurn } from './chat-reducer'
 import { ChatRequestError, streamChat } from './chat-client'
 import type { ChatTransport } from './chat-client'
 import { reportError } from '#/observability/report-error'
@@ -21,7 +21,8 @@ export interface ChatStream {
   turns: Array<ChatTurn>
   /** True while an answer is streaming. Ask is disabled and Stop is available. */
   streaming: boolean
-  ask: (question: string) => void
+  /** Sends a question, with the view it is about (sent to the assistant and shown under it). */
+  ask: (question: string, askedAbout?: AskedAbout) => void
   /** Stops the streaming answer and keeps the text received so far. */
   stop: () => void
   /** Sends a failed or stopped turn's question again, in place. */
@@ -38,13 +39,13 @@ export function useChatStream(transport: ChatTransport = streamChat): ChatStream
   const nextTurnNumber = useRef(1)
 
   const runTurn = useCallback(
-    async (id: string, question: string) => {
+    async (id: string, question: string, askedAbout: AskedAbout | undefined) => {
       const controller = new AbortController()
       controllerRef.current = controller
       let finished = false
 
       try {
-        for await (const event of transport(question, controller.signal)) {
+        for await (const event of transport(question, controller.signal, askedAbout?.context)) {
           if (event.type === 'token') {
             dispatch({ type: 'token', id, value: event.value })
           } else if (event.type === 'error' || event.kind === 'error') {
@@ -84,11 +85,11 @@ export function useChatStream(transport: ChatTransport = streamChat): ChatStream
   )
 
   const ask = useCallback(
-    (question: string) => {
+    (question: string, askedAbout?: AskedAbout) => {
       if (controllerRef.current) return
       const id = `turn-${nextTurnNumber.current++}`
-      dispatch({ type: 'asked', id, question })
-      void runTurn(id, question)
+      dispatch({ type: 'asked', id, question, askedAbout })
+      void runTurn(id, question, askedAbout)
     },
     [runTurn],
   )
@@ -106,7 +107,8 @@ export function useChatStream(transport: ChatTransport = streamChat): ChatStream
       const turn = turns.find((candidate) => candidate.id === turnId)
       if (!turn || controllerRef.current) return
       dispatch({ type: 'retried', id: turnId })
-      void runTurn(turnId, turn.question)
+      // Same question, same view: a retry must not quietly change what is being asked about.
+      void runTurn(turnId, turn.question, turn.askedAbout)
     },
     [runTurn, turns],
   )

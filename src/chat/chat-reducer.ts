@@ -12,7 +12,7 @@
  * longer streaming are ignored: a late token after the user pressed Stop must not change a
  * stopped answer.
  */
-import type { Citation, Confidence } from '#/contract/chat'
+import type { ChatContext, Citation, Confidence } from '#/contract/chat'
 
 /** A finished answer's kind. The contract's `error` kind is turned into the `error` status. */
 export type CompletedKind = 'normal' | 'low_confidence' | 'abstain'
@@ -23,14 +23,27 @@ export type Answer =
   | { status: 'stopped'; text: string }
   | { status: 'error'; text: string; message: string }
 
+/** The dashboard view a question was asked about: sent with it, and shown under it. */
+export interface AskedAbout {
+  context: ChatContext
+  /** How the view reads on screen, e.g. "Germany, May 2026". */
+  label: string
+}
+
 export interface ChatTurn {
   id: string
   question: string
+  /**
+   * The view on screen when the question was asked. Kept with the turn so an older answer
+   * still says what it was about after the user drills elsewhere, and Retry asks about the same
+   * view. Missing when the panel had no view to send.
+   */
+  askedAbout?: AskedAbout
   answer: Answer
 }
 
 export type ChatAction =
-  | { type: 'asked'; id: string; question: string }
+  | { type: 'asked'; id: string; question: string; askedAbout?: AskedAbout }
   | { type: 'token'; id: string; value: string }
   | { type: 'completed'; id: string; kind: CompletedKind; confidence: Confidence; citations: Array<Citation> }
   | { type: 'failed'; id: string; message: string }
@@ -53,7 +66,12 @@ export function chatReducer(turns: Array<ChatTurn>, action: ChatAction): Array<C
     case 'asked':
       return [
         ...turns,
-        { id: action.id, question: action.question, answer: { status: 'streaming', text: '' } },
+        {
+          id: action.id,
+          question: action.question,
+          askedAbout: action.askedAbout,
+          answer: { status: 'streaming', text: '' },
+        },
       ]
 
     case 'token':

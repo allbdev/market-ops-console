@@ -5,6 +5,7 @@
 import type { Ref } from 'react'
 import type { Dataset } from '#/contract/dataset'
 import type { SupportedLocale } from '#/domain/format'
+import { AskedAbout } from './asked-about'
 import { AssistantAnswer } from './assistant-answer'
 import type { AssistantAnswerProps } from './assistant-answer'
 import type { ChatTurn } from './chat-reducer'
@@ -38,6 +39,7 @@ export function Conversation({
             question={turn.question}
             ref={index === turns.length - 1 ? latestQuestionRef : undefined}
           />
+          {turn.askedAbout ? <AskedAbout label={turn.askedAbout.label} /> : null}
           <AssistantAnswer
             answer={turn.answer}
             dataset={dataset}

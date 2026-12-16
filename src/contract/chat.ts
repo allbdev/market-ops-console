@@ -13,6 +13,7 @@
  */
 import { z } from 'zod'
 import { PeriodSchema } from './period'
+import { ScopeSchema } from './scope'
 
 /**
  * A pointer from an answer back to the data it used. Every field is optional because a
@@ -59,9 +60,20 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
 ])
 export type ChatEvent = z.infer<typeof ChatEventSchema>
 
-/** Body of `POST /api/chat`. */
+/**
+ * What the dashboard was showing when the question was asked. Sent with every question, so the
+ * assistant can answer "how is this market doing?" about the view on screen.
+ */
+export const ChatContextSchema = z.object({
+  scope: ScopeSchema,
+  period: PeriodSchema,
+})
+export type ChatContext = z.infer<typeof ChatContextSchema>
+
+/** Body of `POST /api/chat`. `context` is optional so a bare question still works. */
 export const ChatRequestSchema = z.object({
   question: z.string().trim().min(1, 'Ask a question').max(2000, 'Keep the question under 2000 characters'),
+  context: ChatContextSchema.optional(),
 })
 export type ChatRequest = z.infer<typeof ChatRequestSchema>
 

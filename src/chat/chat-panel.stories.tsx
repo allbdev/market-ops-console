@@ -41,6 +41,31 @@ export const EmptySubmit = meta.story({
   },
 })
 
+/**
+ * The panel knows the view on screen (Germany, May 2026). The first suggestion is about it, and
+ * the answer is a summary computed from the data for that view, citing it.
+ */
+export const AboutTheView = meta.story({
+  args: {
+    contextLabel: 'Germany, May 2026',
+    context: { scope: { level: 'market', marketId: 'de' }, period: '2026-05' },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Summarise Germany, May 2026' }))
+    await expect(canvas.getByText('Asked about Germany, May 2026')).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/Germany, May 2026: Revenue was .* 92\.2% of forecast/, {}, ANSWER_TIMEOUT),
+    ).toBeInTheDocument()
+    await expect(
+      await canvas.findByRole(
+        'button',
+        { name: /^Evidence 1\b.*Germany, May 2026.*show on the dashboard$/ },
+        ANSWER_TIMEOUT,
+      ),
+    ).toBeInTheDocument()
+  },
+})
+
 export const Streaming = meta.story({
   beforeEach({ msw }) {
     // Slow words, so the answer stays in its streaming state.

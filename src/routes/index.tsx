@@ -23,7 +23,7 @@ import { comparedMarketIds } from '#/domain/compare'
 import type { DrillActions } from '#/dashboard/drill'
 import type { ResolvedCitation } from '#/domain/citations'
 import { formatPeriod } from '#/domain/format'
-import { scopeName } from '#/domain/scope'
+import { scopeLongName } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
 import { alertRulesQueryOptions, useAlertRules } from '#/state/alert-rules'
 import { datasetQueryOptions, useDataset } from '#/state/dataset-query'
@@ -139,7 +139,8 @@ function ConsolePage() {
             <ChatPanel
               dataset={dataset}
               locale={locale}
-              contextLabel={`${scopeName(dataset, scope)}, ${formatPeriod(period, locale)}`}
+              contextLabel={`${scopeLongName(dataset, scope)}, ${formatPeriod(period, locale)}`}
+              context={{ scope, period }}
               onSelectCitation={showCitation}
             />
           </ErrorBoundary>

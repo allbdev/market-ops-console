@@ -1,14 +1,15 @@
 /**
  * MSW request handlers for `POST /api/chat`, used by Storybook stories.
  *
- * They run the same functions as the real server route (`pickFixture`, `streamFixture` from
+ * They run the same functions as the real server route (`pickAnswer`, `streamFixture` from
  * `server/mock-chat.ts`), so a story streams exactly what the deployed endpoint would, without
  * a server. Variants cover a slow stream (to see the streaming state) and a service failure.
  */
 import { http, HttpResponse } from 'msw'
 import { ChatRequestSchema, FixturesFileSchema } from '#/contract/chat'
 import rawFixtures from '#/data/fixtures.json'
-import { pickFixture, streamFixture } from '#/server/mock-chat'
+import { pickAnswer, streamFixture } from '#/server/mock-chat'
+import { dataset } from './dataset'
 
 const fixtures = FixturesFileSchema.parse(rawFixtures)
 
@@ -23,7 +24,7 @@ export function chatHandler({ delayMs = 5 }: { delayMs?: number } = {}) {
     const parsed = ChatRequestSchema.safeParse(await request.json())
     if (!parsed.success) return HttpResponse.json({ error: 'Invalid request' }, { status: 400 })
 
-    const fixture = pickFixture(parsed.data.question, fixtures)
+    const fixture = pickAnswer(parsed.data.question, parsed.data.context, fixtures, dataset)
     return new HttpResponse(streamFixture(fixture, { delayMs, signal: request.signal }), {
       headers: SSE_HEADERS,
     })
