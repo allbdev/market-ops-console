@@ -8,6 +8,7 @@ import { formatPeriod } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
 import { CalendarIcon } from './icons'
 
+/** A small line stating the period range the dataset covers. */
 export function AbstainNotice({ dataset, locale }: { dataset: Dataset; locale: SupportedLocale }) {
   const first = dataset.meta.periods[0] ?? dataset.meta.latestPeriod
   return (

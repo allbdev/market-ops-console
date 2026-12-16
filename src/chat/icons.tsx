@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react'
 
+/** The shared 24x24 line-icon frame: stroke in the current text colour, hidden from screen readers. */
 function Icon({
   children,
   size = 13,
@@ -37,6 +38,7 @@ export const SparkIcon = ({ size }: { size?: number }) => (
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
   </Icon>
 )
+/** Icons below are named for what they draw. */
 export const CheckIcon = () => (
   <Icon strokeWidth={2.4}>
     <path d="M5 12.5 10 17 19 7" />

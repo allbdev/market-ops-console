@@ -10,6 +10,8 @@ import type { ResolvedCitation } from '#/domain/citations'
 import { formatMoney, formatPercent, formatPeriod } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
 import { scopeName } from '#/domain/scope'
+import { cn } from '#/lib/utils'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from '#/ui/table'
 import { DatabaseIcon } from './icons'
 
 export interface SourceDataCardProps {
@@ -18,6 +20,7 @@ export interface SourceDataCardProps {
   locale: SupportedLocale
 }
 
+/** A titled table with one row per citation: revenue, attainment and year-on-year growth. */
 export function SourceDataCard({ citations, dataset, locale }: SourceDataCardProps) {
   const currency = dataset.meta.currency
 
@@ -33,69 +36,60 @@ export function SourceDataCard({ citations, dataset, locale }: SourceDataCardPro
         </span>
         <span className="text-[11px] text-ink-muted">From the dataset</span>
       </div>
-      <table className="w-full text-xs tabular">
-        <thead>
-          <tr className="text-ink-muted">
-            <th scope="col" className="px-3 py-1.5 text-left font-semibold">
-              #
-            </th>
-            <th scope="col" className="px-1 py-1.5 text-left font-semibold">
-              Scope, period
-            </th>
-            <th scope="col" className="px-1 py-1.5 text-right font-semibold">
+      <Table className="text-xs tabular">
+        <TableHeader className="bg-transparent">
+          <TableRow>
+            <TableHead className="py-1.5">#</TableHead>
+            <TableHead className="px-1 py-1.5">Scope, period</TableHead>
+            <TableHead align="end" className="px-1 py-1.5">
               Revenue
-            </th>
-            <th scope="col" className="px-1 py-1.5 text-right font-semibold">
+            </TableHead>
+            <TableHead align="end" className="px-1 py-1.5">
               <abbr title="Forecast attainment" className="no-underline">
                 vs fcst
               </abbr>
-            </th>
-            <th scope="col" className="px-3 py-1.5 text-right font-semibold">
+            </TableHead>
+            <TableHead align="end" className="py-1.5">
               <abbr title="Growth vs the same month a year earlier" className="no-underline">
                 YoY
               </abbr>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {citations.map((citation, index) => (
-            <tr key={index} className="border-t border-line">
-              <td className="px-3 py-1.5 font-bold text-ai">{index + 1}</td>
+            <TableRow key={index} className="first:border-t">
+              <TableCell className="py-1.5 font-bold text-ai">{index + 1}</TableCell>
               {citation.status === 'resolved' ? (
                 <>
-                  <th scope="row" className="px-1 py-1.5 text-left font-medium">
+                  <TableRowHead className="px-1 py-1.5">
                     {scopeName(dataset, citation.scope)}, {formatPeriod(citation.period, locale)}
-                  </th>
-                  <td className="px-1 py-1.5 text-right">
+                  </TableRowHead>
+                  <TableCell numeric className="px-1 py-1.5">
                     {formatMoney(citation.kpis.actual, { locale, currency, compact: true })}
-                  </td>
-                  <td className="px-1 py-1.5 text-right">
+                  </TableCell>
+                  <TableCell numeric className="px-1 py-1.5">
                     {formatPercent(citation.kpis.attainmentPct, { locale })}
-                  </td>
-                  <td
-                    className={
-                      (citation.kpis.growthPct ?? 0) < 0
-                        ? 'px-3 py-1.5 text-right text-status-off'
-                        : 'px-3 py-1.5 text-right'
-                    }
+                  </TableCell>
+                  <TableCell
+                    numeric
+                    className={cn('py-1.5', (citation.kpis.growthPct ?? 0) < 0 && 'text-status-off')}
                   >
                     {formatPercent(citation.kpis.growthPct, { locale, signed: true })}
-                  </td>
+                  </TableCell>
                 </>
               ) : (
                 <>
-                  <th scope="row" className="px-1 py-1.5 text-left font-medium text-ink-muted">
-                    {citation.label}
-                  </th>
-                  <td colSpan={3} className="px-3 py-1.5 text-right text-ink-muted">
+                  <TableRowHead className="px-1 py-1.5 text-ink-muted">{citation.label}</TableRowHead>
+                  <TableCell colSpan={3} numeric className="py-1.5 text-ink-muted">
                     Not found in the data
-                  </td>
+                  </TableCell>
                 </>
               )}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </section>
   )
 }

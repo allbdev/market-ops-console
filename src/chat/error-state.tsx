@@ -4,6 +4,7 @@
  *
  * Not styled as AI content: nothing here was written by the model.
  */
+import { Button } from '#/ui/button'
 import { AlertIcon } from './icons'
 
 export interface ErrorStateProps {
@@ -14,6 +15,7 @@ export interface ErrorStateProps {
   onRetry: () => void
 }
 
+/** An alert box with the failure, its details and a Try again button. */
 export function ErrorState({ message, hadPartialAnswer, onRetry }: ErrorStateProps) {
   return (
     <div
@@ -33,13 +35,9 @@ export function ErrorState({ message, hadPartialAnswer, onRetry }: ErrorStatePro
         <summary className="cursor-pointer">Technical details</summary>
         <p className="mt-1">{message}</p>
       </details>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="self-start rounded-md bg-action px-3 py-1.5 text-sm font-semibold text-white hover:bg-action-hover"
-      >
+      <Button size="sm" onClick={onRetry} className="self-start text-sm">
         Try again
-      </button>
+      </Button>
     </div>
   )
 }

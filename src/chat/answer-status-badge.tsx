@@ -8,30 +8,44 @@
  */
 import type { ReactNode } from 'react'
 import type { Confidence } from '#/contract/chat'
-import { cn } from '#/lib/utils'
+import { Badge } from '#/ui/badge'
+import type { BadgeProps } from '#/ui/badge'
 import { CheckIcon, HalfCircleIcon, PenIcon, QuestionIcon, SlashCircleIcon, StopSquareIcon } from './icons'
 
 export type AnswerStatusBadgeVariant = Confidence | 'writing' | 'abstain' | 'stopped'
 
-const VARIANTS: Record<AnswerStatusBadgeVariant, { label: string; icon: ReactNode; className: string }> = {
-  high: { label: 'High confidence', icon: <CheckIcon />, className: 'bg-status-on-soft text-status-on' },
-  medium: { label: 'Medium confidence', icon: <HalfCircleIcon />, className: 'bg-action-soft text-action' },
+interface VariantStyle {
+  label: string
+  icon: ReactNode
+  tone: BadgeProps['variant']
+  /** Extra classes, for the medium tone, which uses the action colour rather than a status one. */
+  className?: string
+}
+
+const VARIANTS: Record<AnswerStatusBadgeVariant, VariantStyle> = {
+  high: { label: 'High confidence', icon: <CheckIcon />, tone: 'positive' },
+  medium: {
+    label: 'Medium confidence',
+    icon: <HalfCircleIcon />,
+    tone: 'quiet',
+    className: 'bg-action-soft text-action',
+  },
   low: {
     label: 'Low confidence',
     icon: <QuestionIcon />,
-    className: 'bg-status-risk-soft text-status-risk-ink',
+    tone: 'caution',
   },
   abstain: {
     label: 'Can’t answer from this data',
     icon: <SlashCircleIcon />,
-    className: 'bg-muted text-ink-secondary',
+    tone: 'quiet',
   },
   stopped: {
     label: 'Stopped, partial answer',
     icon: <StopSquareIcon />,
-    className: 'bg-muted text-ink-secondary',
+    tone: 'quiet',
   },
-  writing: { label: 'Writing answer', icon: <PenIcon />, className: 'bg-muted text-ink-secondary' },
+  writing: { label: 'Writing answer', icon: <PenIcon />, tone: 'quiet' },
 }
 
 /** Human-readable label for a variant; also used in screen-reader announcements. */
@@ -41,16 +55,11 @@ export function answerStatusLabel(variant: AnswerStatusBadgeVariant): string {
 
 /** A pill with an icon and a word describing the answer's confidence or state. */
 export function AnswerStatusBadge({ variant }: { variant: AnswerStatusBadgeVariant }) {
-  const { label, icon, className } = VARIANTS[variant]
+  const { label, icon, tone, className } = VARIANTS[variant]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-        className,
-      )}
-    >
+    <Badge variant={tone} className={className}>
       {icon}
       {label}
-    </span>
+    </Badge>
   )
 }

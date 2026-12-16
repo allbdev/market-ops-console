@@ -7,6 +7,7 @@
 import type { AnswerConflict } from '#/domain/answer-checks'
 import { AlertIcon } from './icons'
 
+/** An amber aside listing each contradicted claim; renders nothing when there are none. */
 export function DataCheckNote({ conflicts }: { conflicts: Array<AnswerConflict> }) {
   if (conflicts.length === 0) return null
 

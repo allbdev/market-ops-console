@@ -6,6 +6,7 @@
  * well the answer is supported) but can't be clicked, and says why.
  */
 import type { ResolvedCitation } from '#/domain/citations'
+import { Button } from '#/ui/button'
 
 export interface CitationChipProps {
   /** 1-based position, matching the row in the source data card. */
@@ -15,6 +16,7 @@ export interface CitationChipProps {
   onSelect: (citation: Extract<ResolvedCitation, { status: 'resolved' }>) => void
 }
 
+/** A clickable chip for a resolved citation, or a struck-through label for one that isn't. */
 export function CitationChip({ number, citation, onSelect }: CitationChipProps) {
   if (citation.status === 'unresolved') {
     return (
@@ -27,14 +29,15 @@ export function CitationChip({ number, citation, onSelect }: CitationChipProps) 
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="sm"
       onClick={() => onSelect(citation)}
-      className="inline-flex items-center gap-1.5 rounded-sm border border-ai-border bg-surface px-2 py-1 text-xs text-ink transition-colors duration-150 hover:border-ai hover:bg-ai-surface"
+      className="h-auto rounded-sm border-ai-border px-2 py-1 font-normal duration-150 hover:border-ai hover:bg-ai-surface"
     >
       <span className="font-bold text-ai tabular">{number}</span>
       {citation.label}
       <span className="sr-only">, show on the dashboard</span>
-    </button>
+    </Button>
   )
 }
