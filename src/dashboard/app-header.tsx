@@ -1,6 +1,6 @@
 /**
- * The console's top bar: the product mark, the drill path, and the view controls (mode,
- * period, number format).
+ * The console's top bar: the product mark, the drill path, the view controls (mode, period,
+ * number format), and the way to the alert rules with the number of flagged markets.
  *
  * A layout component: each control is its own component, and every one of them writes to the
  * URL through the callbacks it gets, so the view survives a reload and can be shared as a link.
@@ -10,6 +10,7 @@ import type { Period } from '#/contract/period'
 import type { SupportedLocale } from '#/domain/format'
 import type { Scope } from '#/domain/scope'
 import type { DashboardMode } from '#/state/view-state'
+import { AlertsLink } from './alerts-link'
 import { BrandMark } from './brand-mark'
 import { Breadcrumb } from './breadcrumb'
 import type { DrillActions } from './drill'
@@ -24,6 +25,8 @@ export interface AppHeaderProps {
   mode: DashboardMode
   locale: SupportedLocale
   actions: DrillActions
+  /** Markets matching at least one enabled alert rule in `period`. */
+  flaggedMarketCount: number
   onModeChange: (mode: DashboardMode) => void
   onLocaleChange: (locale: SupportedLocale) => void
 }
@@ -36,6 +39,7 @@ export function AppHeader({
   mode,
   locale,
   actions,
+  flaggedMarketCount,
   onModeChange,
   onLocaleChange,
 }: AppHeaderProps) {
@@ -47,6 +51,7 @@ export function AppHeader({
       <ViewModeToggle mode={mode} onModeChange={onModeChange} />
       <PeriodSelect dataset={dataset} period={period} locale={locale} onSelectPeriod={actions.selectPeriod} />
       <LocaleSelect locale={locale} currency={dataset.meta.currency} onLocaleChange={onLocaleChange} />
+      <AlertsLink flaggedMarketCount={flaggedMarketCount} />
     </header>
   )
 }

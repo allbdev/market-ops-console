@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { MapMetric } from '#/state/view-state'
+import { NO_ALERTS } from '#/test/alert-rules'
 import { dataset } from '#/test/dataset'
 import { drillActionSpies } from '#/test/drill-actions'
 import { MarketMap } from './market-map'
@@ -16,6 +17,7 @@ function renderMap(metric: MapMetric = 'attainment') {
       scope={{ level: 'portfolio' }}
       period="2026-05"
       metric={metric}
+      alerts={NO_ALERTS}
       locale="en-US"
       actions={actions}
       onMetricChange={onMetricChange}

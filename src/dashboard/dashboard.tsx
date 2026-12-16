@@ -10,6 +10,7 @@
  */
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
+import type { MarketAlert } from '#/domain/alerts'
 import type { SupportedLocale } from '#/domain/format'
 import { attentionInScope } from '#/domain/insights'
 import type { Scope } from '#/domain/scope'
@@ -30,6 +31,8 @@ export interface DashboardProps {
   scope: Scope
   period: Period
   mode: DashboardMode
+  /** The enabled alert rules each market matches in `period` (`alertsByMarket`). */
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>
   mapMetric: MapMetric
   /** Markets on the radar (analyst view), already resolved against the dataset. */
   comparedIds: ReadonlyArray<string>
@@ -45,6 +48,7 @@ export function Dashboard({
   scope,
   period,
   mode,
+  alerts,
   mapMetric,
   comparedIds,
   locale,
@@ -62,11 +66,17 @@ export function Dashboard({
           scope={scope}
           period={period}
           metric={mapMetric}
+          alerts={alerts}
           locale={locale}
           actions={actions}
           onMetricChange={onMapMetricChange}
         />
-        <RiskList entries={attentionInScope(dataset, scope, period)} locale={locale} actions={actions} />
+        <RiskList
+          entries={attentionInScope(dataset, scope, period)}
+          alerts={alerts}
+          locale={locale}
+          actions={actions}
+        />
       </div>
       <RevenueTrend dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
       <BreakdownTable dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
@@ -80,7 +90,7 @@ export function Dashboard({
             onCompareChange={onCompareChange}
           />
           <GrowthHeatmap dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
-          <MarketsTable dataset={dataset} period={period} locale={locale} actions={actions} />
+          <MarketsTable dataset={dataset} period={period} alerts={alerts} locale={locale} actions={actions} />
         </>
       ) : null}
     </div>

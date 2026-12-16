@@ -74,7 +74,7 @@ see the different answer types; "force error" makes it fail on purpose.
 | Styling and components  | Tailwind CSS, shadcn/ui (Radix primitives), design tokens as CSS variables          |
 | Charts                  | Recharts (time-series, radar), custom SVG with d3-geo (map), custom grid (heat map) |
 | Tables                  | TanStack Table                                                                      |
-| Forms                   | React Hook Form + Zod resolver                                                      |
+| Forms and feedback      | React Hook Form + Zod resolver; sonner for toasts (announced, with an action)       |
 | Streaming               | `fetch` + `ReadableStream` + `AbortController` over Server-Sent Events              |
 | Component workbench     | Storybook with the a11y addon                                                       |
 | Testing                 | Vitest, React Testing Library, Playwright                                           |
@@ -104,7 +104,8 @@ src/
                          pre-projected shapes), revenue trend, breakdown table, and
                          and, in the analyst view, the radar comparison, growth heat
                          map and sortable markets table
-  alerts/                Alert configurator form
+  alerts/                The alert rules page: rule list, rule form, error summary,
+                         live preview of matching markets
   ui/                    The design system: shadcn/ui primitives restyled with the tokens
                          (button, toggle group, native select, card, table, textarea,
                          badge, skeleton) and shared pieces built on them (chart frame,
@@ -125,7 +126,8 @@ drill path, period and number format, KPI tiles, map with Europe inset, needs-at
 revenue trend, breakdown down to products), the analyst view (radar comparison of up to four
 markets kept in the URL, a markets-by-month growth heat map you can drive from the keyboard,
 and a sortable table of every market), and the full check pipeline (pre-push hook and CI).
-Still to come: alerts, and the extra polish listed in the roadmap.
+Also built: the alert rules page with its form and the alert markers on the dashboard. Still
+to come: the extra polish listed in the roadmap.
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
 and `domain/` know nothing about React, so the numbers can be tested on their own. Components
@@ -327,6 +329,21 @@ evidence), struck through, with the reason.
 
 Markets that match an active rule get a marker in the table, the risk list and the map. That
 makes the form part of the product instead of a form for its own sake.
+
+The rules live on their own page (`/alerts`), reached from the header, which also shows how many
+markets match right now. The form is React Hook Form with the same Zod schema the API uses, so
+the browser and the server refuse the same things: a threshold outside the metric's range, a
+rule scoped to "specific markets" with none chosen, and a name that is already taken (checked
+against the saved rules). A failed submit lists what needs fixing at the top, each item a link
+to its field. Before saving, the form previews which markets the rule would catch today, from
+the same matching code the dashboard uses.
+
+Saving is optimistic: the rule appears at once, marked "Saving", and its markers show on the
+dashboard straight away. If the save fails, the list goes back to exactly what it was and a
+toast says so, with Retry. A "make the next save fail" switch on the page (and `?fail=1` on the
+API) shows that path on demand. The API stores rules in server memory, seeded with two examples;
+they reset when the server restarts, which on Vercel can happen between visits. For a demo
+that's acceptable, and a real product would put them in a database.
 
 ### The backend stays a mock
 

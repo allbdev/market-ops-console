@@ -7,6 +7,7 @@
  */
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
+import type { MarketAlert } from '#/domain/alerts'
 import type { SupportedLocale } from '#/domain/format'
 import type { Scope } from '#/domain/scope'
 import type { MapMetric } from '#/state/view-state'
@@ -22,6 +23,8 @@ export interface MarketMapProps {
   scope: Scope
   period: Period
   metric: MapMetric
+  /** The alert rules each market matches, keyed by market id (`alertsByMarket`). */
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>
   locale: SupportedLocale
   actions: DrillActions
   onMetricChange: (metric: MapMetric) => void
@@ -33,6 +36,7 @@ export function MarketMap({
   scope,
   period,
   metric,
+  alerts,
   locale,
   actions,
   onMetricChange,
@@ -42,7 +46,9 @@ export function MarketMap({
       title={`Markets by ${MAP_SCALES[metric].title.toLowerCase()}`}
       className="xl:col-span-2"
       actions={<MapMetricToggle metric={metric} onMetricChange={onMetricChange} />}
-      table={<MarketMapTable dataset={dataset} period={period} locale={locale} actions={actions} />}
+      table={
+        <MarketMapTable dataset={dataset} period={period} alerts={alerts} locale={locale} actions={actions} />
+      }
       footnote="Click a country or press Enter on it to drill in. Tab moves between markets."
     >
       <MapCanvas
@@ -50,6 +56,7 @@ export function MarketMap({
         scope={scope}
         period={period}
         metric={metric}
+        alerts={alerts}
         locale={locale}
         actions={actions}
       />

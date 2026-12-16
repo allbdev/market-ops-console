@@ -7,16 +7,19 @@
  * is an SVG link: it takes focus with Tab, says its name, value and status to screen readers,
  * and drills in on click or Enter. Europe's markets are reachable once, through the inset; on
  * the world map they are drawn for context only. Flagged markets also carry a status shape, so
- * colour is never the only signal.
+ * colour is never the only signal, and markets that match an active alert rule get a ring around
+ * that point (its colour follows the most severe rule) and the rule names in their link label.
  */
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
+import type { MarketAlert } from '#/domain/alerts'
 import { formatPercent } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
 import { marketsInScope } from '#/domain/insights'
 import type { Scope } from '#/domain/scope'
 import type { MapMetric } from '#/state/view-state'
 import { STATUS_STYLES } from '#/ui/status-shape'
+import { ALERT_SEVERITY_STYLES, leadingSeverity } from './alert-style'
 import { handleDrillClick } from './drill'
 import type { DrillActions } from './drill'
 import mapGeometry from './map-geometry.json'
@@ -43,12 +46,14 @@ export interface MapCanvasProps {
   scope: Scope
   period: Period
   metric: MapMetric
+  /** The alert rules each market matches, keyed by market id (`alertsByMarket`). */
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>
   locale: SupportedLocale
   actions: DrillActions
 }
 
 /** The world map and Europe inset, coloured by `metric`, with markets in `scope` outlined. */
-export function MapCanvas({ dataset, scope, period, metric, locale, actions }: MapCanvasProps) {
+export function MapCanvas({ dataset, scope, period, metric, alerts, locale, actions }: MapCanvasProps) {
   const scale = MAP_SCALES[metric]
   const values = mapValues(dataset, metric, period)
   const inScope = new Set(marketsInScope(dataset, scope).map((market) => market.id))
@@ -58,7 +63,11 @@ export function MapCanvas({ dataset, scope, period, metric, locale, actions }: M
     const market = dataset.markets.find((candidate) => candidate.id === marketId)
     if (!market) return marketId
     const value = formatPercent(values.get(marketId) ?? null, { locale, signed: metric === 'growth' })
-    return `${market.name}, ${scale.title.toLowerCase()} ${value}, ${STATUS_STYLES[market.kpis.status].label.toLowerCase()}. Drill in.`
+    const status = STATUS_STYLES[market.kpis.status].label.toLowerCase()
+    const matched = alerts.get(marketId) ?? []
+    const alertText =
+      matched.length > 0 ? `, alert: ${matched.map((alert) => alert.rule.name).join(', ')}` : ''
+    return `${market.name}, ${scale.title.toLowerCase()} ${value}, ${status}${alertText}. Drill in.`
   }
 
   const renderMarketLinks = (view: MapView, marketIds: Array<string>, markerScale: number) => (
@@ -85,6 +94,7 @@ export function MapCanvas({ dataset, scope, period, metric, locale, actions }: M
           </a>
         )
       })}
+      {renderAlertRings(view, marketIds, alerts, markerScale)}
       {renderStatusMarkers(dataset, view, marketIds, markerScale)}
     </>
   )
@@ -130,9 +140,38 @@ export function MapCanvas({ dataset, scope, period, metric, locale, actions }: M
           </svg>
         </div>
       </div>
-      <MapLegend metric={metric} />
+      <MapLegend metric={metric} showAlerts={alerts.size > 0} />
     </div>
   )
+}
+
+/**
+ * A ring around each market that matches an alert rule, on a white halo so it shows on every
+ * fill. Drawn under the status shape. Decorative: the link label names the rules.
+ */
+function renderAlertRings(
+  view: MapView,
+  marketIds: Array<string>,
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>,
+  markerScale: number,
+) {
+  return marketIds.map((marketId) => {
+    const severity = leadingSeverity(alerts.get(marketId) ?? [])
+    const [x, y] = view.markets[marketId]?.marker ?? []
+    if (severity === null || x === undefined || y === undefined) return null
+    return (
+      <g
+        key={`alert-${marketId}`}
+        transform={`translate(${x} ${y}) scale(${markerScale})`}
+        aria-hidden="true"
+        className="pointer-events-none"
+        data-alert-ring={marketId}
+      >
+        <circle r={8} fill="none" className="stroke-white" strokeWidth={3.2} />
+        <circle r={8} fill="none" className={ALERT_SEVERITY_STYLES[severity].ringClass} strokeWidth={1.6} />
+      </g>
+    )
+  })
 }
 
 /** A status shape on each flagged market, so colour is never the only signal. Decorative. */

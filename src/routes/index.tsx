@@ -17,12 +17,14 @@ import { ChatPanel } from '#/chat/chat-panel'
 import type { Period } from '#/contract/period'
 import { AppHeader } from '#/dashboard/app-header'
 import { Dashboard } from '#/dashboard/dashboard'
+import { alertsByMarket } from '#/domain/alerts'
 import { comparedMarketIds } from '#/domain/compare'
 import type { DrillActions } from '#/dashboard/drill'
 import type { ResolvedCitation } from '#/domain/citations'
 import { formatPeriod } from '#/domain/format'
 import { scopeName } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
+import { alertRulesQueryOptions, useAlertRules } from '#/state/alert-rules'
 import { datasetQueryOptions, useDataset } from '#/state/dataset-query'
 import {
   scopeFromSearch,
@@ -38,18 +40,26 @@ import { SectionCrashed } from '#/ui/section-crashed'
 export const Route = createFileRoute('/')({
   validateSearch: ViewSearchSchema,
   search: { middlewares: [stripSearchParams(VIEW_SEARCH_DEFAULTS)] },
-  loader: ({ context }) => context.queryClient.ensureQueryData(datasetQueryOptions),
+  // Both queries start together, so the alert markers don't wait for the dataset or vice versa.
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(datasetQueryOptions),
+      context.queryClient.ensureQueryData(alertRulesQueryOptions),
+    ]),
   component: ConsolePage,
 })
 
 function ConsolePage() {
   const dataset = useDataset()
+  const alertRules = useAlertRules()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const router = useRouter()
   const scope = scopeFromSearch(search, dataset)
   const period = selectedPeriod(search, dataset)
   const { locale } = search
+  // Computed once: the dashboard draws the markers and the header counts the flagged markets.
+  const alerts = alertsByMarket(dataset, alertRules, period)
 
   // Only a drill starts the dashboard from the top: after picking a month or flipping a toggle
   // the user is looking at what they just clicked, so the column keeps its place.
@@ -81,6 +91,7 @@ function ConsolePage() {
         mode={search.mode}
         locale={locale}
         actions={actions}
+        flaggedMarketCount={alerts.size}
         onModeChange={(mode) => updateView({ mode }, { replace: true })}
         onLocaleChange={(nextLocale) => updateView({ locale: nextLocale }, { replace: true })}
       />
@@ -99,6 +110,7 @@ function ConsolePage() {
             scope={scope}
             period={period}
             mode={search.mode}
+            alerts={alerts}
             mapMetric={search.mapMetric}
             comparedIds={comparedMarketIds(dataset, search.compare, scope, period)}
             locale={locale}

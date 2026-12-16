@@ -6,6 +6,7 @@
  * only included in development builds.
  */
 import { HeadContent, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
+import { Toaster } from '#/ui/toaster'
 import { lazy, Suspense } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -48,6 +49,9 @@ function RootDocument({ children }: { children: ReactNode }) {
             <DevTools />
           </Suspense>
         ) : null}
+        {/* One toast region for the whole app (save failures with Retry). Bottom-left, away from
+            the assistant panel on the right. */}
+        <Toaster />
         <Scripts />
       </body>
     </html>

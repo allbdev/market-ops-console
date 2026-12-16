@@ -4,6 +4,7 @@
  */
 import { expect, fn } from 'storybook/test'
 import preview from '../../.storybook/preview'
+import { seedAlerts } from '#/test/alert-rules'
 import { dataset } from '#/test/dataset'
 import { hrefForScope } from '#/test/drill-href'
 import { Dashboard } from './dashboard'
@@ -17,6 +18,7 @@ const meta = preview.meta({
     mode: 'executive',
     mapMetric: 'attainment',
     comparedIds: ['cn', 'us', 'jp', 'gb'],
+    alerts: seedAlerts(),
     locale: 'en-US',
     actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
     onMapMetricChange: fn(),

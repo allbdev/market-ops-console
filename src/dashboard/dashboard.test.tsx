@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Scope } from '#/domain/scope'
 import type { DashboardMode } from '#/state/view-state'
+import { NO_ALERTS } from '#/test/alert-rules'
 import { dataset } from '#/test/dataset'
 import { drillActionSpies } from '#/test/drill-actions'
 import { Dashboard } from './dashboard'
@@ -20,6 +21,7 @@ function renderDashboard(scope: Scope, onMapMetricChange = vi.fn(), mode: Dashbo
       mode={mode}
       mapMetric="attainment"
       comparedIds={['de', 'gb']}
+      alerts={NO_ALERTS}
       locale="en-US"
       actions={drillActionSpies()}
       onMapMetricChange={onMapMetricChange}

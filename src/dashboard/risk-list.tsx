@@ -5,25 +5,30 @@
  * Each row says why in numbers (attainment and growth for the selected period) and adds the
  * dataset's latest anomaly up to that period, dated, since it may describe an earlier month.
  * The list itself is the dataset's judgement at the latest period (see
- * `marketsNeedingAttention`). Status is shown as shape, word and colour.
+ * `marketsNeedingAttention`). Status is shown as shape, word and colour. A market that matches
+ * an active alert rule also gets an `AlertMarker` beside its name.
  */
+import type { MarketAlert } from '#/domain/alerts'
 import type { SupportedLocale } from '#/domain/format'
 import { formatPercent, formatPeriod } from '#/domain/format'
 import type { MarketNeedingAttention } from '#/domain/kpis'
 import { Card, CardTitle } from '#/ui/card'
 import { STATUS_STYLES, StatusShape } from '#/ui/status-shape'
+import { AlertMarker } from './alert-marker'
 import type { DrillActions } from './drill'
 import { DrillLink } from './drill-link'
 
 export interface RiskListProps {
   /** Flagged markets, already in display order (see `attentionInScope`). */
   entries: Array<MarketNeedingAttention>
+  /** The alert rules each market matches, keyed by market id (`alertsByMarket`). */
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>
   locale: SupportedLocale
   actions: DrillActions
 }
 
 /** The list of markets that need attention, or a short all-clear when there are none. */
-export function RiskList({ entries, locale, actions }: RiskListProps) {
+export function RiskList({ entries, alerts, locale, actions }: RiskListProps) {
   return (
     <Card>
       <CardTitle>Needs attention</CardTitle>
@@ -46,7 +51,10 @@ export function RiskList({ entries, locale, actions }: RiskListProps) {
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex justify-between gap-2">
-                    <span className="font-semibold">{entry.market.name}</span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold">{entry.market.name}</span>
+                      <AlertMarker alerts={alerts.get(entry.market.id) ?? []} />
+                    </span>
                     <span className={`text-xs font-semibold ${STATUS_STYLES[entry.status].textClass}`}>
                       {STATUS_STYLES[entry.status].label}
                     </span>

@@ -1,6 +1,8 @@
 /**
  * The analyst view's markets table: every market with every metric for the selected month,
- * sortable by any column, each name a drill link, with a 12-month revenue sparkline.
+ * sortable by any column, each name a drill link, with a 12-month revenue sparkline. Markets
+ * that match an active alert rule carry a compact `AlertMarker` (bell icon; the rule names are
+ * read to screen readers and shown on hover) so the table still fits the column.
  *
  * TanStack Table (v9) owns only the sort: its sorted row model decides the row order and its
  * column API reports each column's direction. The markup is ours, built from the `ui` table
@@ -18,6 +20,7 @@ import {
 import type { SortingState } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import type { Dataset } from '#/contract/dataset'
+import type { MarketAlert } from '#/domain/alerts'
 import type { Period } from '#/contract/period'
 import { formatCount, formatMoney, formatPercent, formatPeriod } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
@@ -35,6 +38,7 @@ import {
   TableRow,
   TableRowHead,
 } from '#/ui/table'
+import { AlertMarker } from './alert-marker'
 import type { DrillActions } from './drill'
 import { DrillLink } from './drill-link'
 import { RevenueSparkline } from './revenue-sparkline'
@@ -86,12 +90,14 @@ const DEFAULT_SORTING: SortingState = [{ id: 'attainment', desc: false }]
 export interface MarketsTableProps {
   dataset: Dataset
   period: Period
+  /** The alert rules each market matches, keyed by market id (`alertsByMarket`). */
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>
   locale: SupportedLocale
   actions: DrillActions
 }
 
 /** Every market's figures for `period`, sortable by column, with drill links. */
-export function MarketsTable({ dataset, period, locale, actions }: MarketsTableProps) {
+export function MarketsTable({ dataset, period, alerts, locale, actions }: MarketsTableProps) {
   const rows = useMemo(() => marketTableRows(dataset, period), [dataset, period])
   // Local state on purpose: the sort is a reading preference, not part of what is being looked
   // at, so it doesn't go in the URL (which would make every shared link longer for no gain).
@@ -137,13 +143,16 @@ export function MarketsTable({ dataset, period, locale, actions }: MarketsTableP
           {table.getRowModel().rows.map(({ original: row }) => (
             <TableRow key={row.marketId}>
               <TableRowHead>
-                <DrillLink
-                  scope={{ level: 'market', marketId: row.marketId }}
-                  actions={actions}
-                  className="text-action hover:text-action-hover hover:underline"
-                >
-                  {row.name}
-                </DrillLink>
+                <span className="flex items-center gap-1.5">
+                  <DrillLink
+                    scope={{ level: 'market', marketId: row.marketId }}
+                    actions={actions}
+                    className="text-action hover:text-action-hover hover:underline"
+                  >
+                    {row.name}
+                  </DrillLink>
+                  <AlertMarker alerts={alerts.get(row.marketId) ?? []} compact />
+                </span>
               </TableRowHead>
               <TableCell className="text-ink-secondary">{row.regionName}</TableCell>
               <TableCell>

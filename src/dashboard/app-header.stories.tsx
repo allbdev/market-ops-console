@@ -14,6 +14,7 @@ const meta = preview.meta({
     mode: 'executive',
     locale: 'en-US',
     actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
+    flaggedMarketCount: 4,
     onModeChange: fn(),
     onLocaleChange: fn(),
   },

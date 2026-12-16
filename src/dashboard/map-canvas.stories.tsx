@@ -1,6 +1,7 @@
 /** Stories for MapCanvas: each metric, and a region in view with its markets outlined. */
 import { expect, fn } from 'storybook/test'
 import preview from '../../.storybook/preview'
+import { NO_ALERTS, seedAlerts } from '#/test/alert-rules'
 import { dataset } from '#/test/dataset'
 import { hrefForScope } from '#/test/drill-href'
 import { MapCanvas } from './map-canvas'
@@ -12,6 +13,7 @@ const meta = preview.meta({
     scope: { level: 'portfolio' },
     period: '2026-05',
     metric: 'attainment',
+    alerts: NO_ALERTS,
     locale: 'en-US',
     actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
   },
@@ -36,3 +38,13 @@ export const Growth = meta.story({ args: { metric: 'growth' } })
 export const Share = meta.story({ args: { metric: 'share' } })
 
 export const RegionInView = meta.story({ args: { scope: { level: 'region', regionId: 'latam' } } })
+
+export const WithAlerts = meta.story({
+  args: { alerts: seedAlerts() },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: /^Spain,.*alert: Shrinking markets\./ }),
+    ).toBeInTheDocument()
+    await expect(canvas.getByText('Alert rule matched')).toBeInTheDocument()
+  },
+})

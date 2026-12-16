@@ -1,13 +1,21 @@
-/** Tests for MarketsTable: every market, the default worst-first order, sorting and drilling. */
+/**
+ * Tests for MarketsTable: every market, the default worst-first order, sorting, drilling and
+ * alert markers.
+ */
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { MarketAlert } from '#/domain/alerts'
+import { NO_ALERTS, seedAlerts } from '#/test/alert-rules'
 import { drillActionSpies } from '#/test/drill-actions'
 import { dataset } from '#/test/dataset'
 import { MarketsTable } from './markets-table'
 
-function renderTable(actions = drillActionSpies()) {
-  render(<MarketsTable dataset={dataset} period="2026-05" locale="en-US" actions={actions} />)
+function renderTable(
+  actions = drillActionSpies(),
+  alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>> = NO_ALERTS,
+) {
+  render(<MarketsTable dataset={dataset} period="2026-05" alerts={alerts} locale="en-US" actions={actions} />)
   return actions
 }
 
@@ -74,5 +82,14 @@ describe('MarketsTable', () => {
     expect(
       within(germanyRow).getByText(/^Revenue from \$\S+ in Jun 2025 to \$1\.7M in May 2026$/),
     ).toBeInTheDocument()
+  })
+
+  it('marks markets that match an alert rule, naming the rules for screen readers', () => {
+    renderTable(drillActionSpies(), seedAlerts())
+    const germany = screen.getByRole('rowheader', { name: /^Germany/ })
+    expect(germany).toHaveTextContent(
+      '2 alerts: matches Shrinking markets (critical), Attainment below 95% (warning)',
+    )
+    expect(screen.getByRole('rowheader', { name: /^China/ })).not.toHaveTextContent('Alert')
   })
 })

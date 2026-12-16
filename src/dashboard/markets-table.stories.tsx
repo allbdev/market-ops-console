@@ -1,6 +1,10 @@
-/** Stories for MarketsTable: the latest month, March 2026, and sorted by revenue. */
+/**
+ * Stories for MarketsTable: the latest month, with alert markers, March 2026, and sorted by
+ * revenue.
+ */
 import { expect, fn } from 'storybook/test'
 import preview from '../../.storybook/preview'
+import { NO_ALERTS, seedAlerts } from '#/test/alert-rules'
 import { dataset } from '#/test/dataset'
 import { hrefForScope } from '#/test/drill-href'
 import { MarketsTable } from './markets-table'
@@ -10,6 +14,7 @@ const meta = preview.meta({
   args: {
     dataset,
     period: '2026-05',
+    alerts: NO_ALERTS,
     locale: 'en-US',
     actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
   },
@@ -25,6 +30,13 @@ const meta = preview.meta({
 export const Latest = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('rowheader')).toHaveLength(13)
+  },
+})
+
+export const WithAlerts = meta.story({
+  args: { alerts: seedAlerts() },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('rowheader', { name: /^Germany/ })).toHaveTextContent('2 alerts')
   },
 })
 

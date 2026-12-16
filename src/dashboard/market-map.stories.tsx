@@ -4,6 +4,7 @@
  */
 import { expect, fn } from 'storybook/test'
 import preview from '../../.storybook/preview'
+import { NO_ALERTS } from '#/test/alert-rules'
 import { dataset } from '#/test/dataset'
 import { hrefForScope } from '#/test/drill-href'
 import { MarketMap } from './market-map'
@@ -15,6 +16,7 @@ const meta = preview.meta({
     scope: { level: 'portfolio' },
     period: '2026-05',
     metric: 'attainment',
+    alerts: NO_ALERTS,
     locale: 'en-US',
     actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
     onMetricChange: fn(),
