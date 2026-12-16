@@ -14,6 +14,9 @@ export function getRouter() {
     routeTree,
     context,
     scrollRestoration: true,
+    // The dashboard column scrolls on its own (the window doesn't, on wide screens), so a
+    // navigation that resets scroll has to reset that column too, not only the window.
+    scrollToTopSelectors: ['window', '#dashboard'],
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
   })

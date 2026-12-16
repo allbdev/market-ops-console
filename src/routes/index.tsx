@@ -9,7 +9,8 @@
  *
  * History: drilling and picking a period push a history entry, so back and forward walk the
  * drill path. Display toggles (mode, map metric, number format) replace the entry instead,
- * so the back button isn't filled with toggle clicks.
+ * so the back button isn't filled with toggle clicks. A drill also scrolls the dashboard column
+ * back to the top, and Back restores where it was (see `scrollToTopSelectors` in `router.tsx`).
  */
 import { createFileRoute, stripSearchParams, useRouter } from '@tanstack/react-router'
 import { ChatPanel } from '#/chat/chat-panel'
@@ -48,21 +49,23 @@ function ConsolePage() {
   const period = selectedPeriod(search, dataset)
   const { locale } = search
 
-  const updateView = (change: Partial<ViewSearch>, { replace = false } = {}) => {
-    void navigate({ search: (previous) => ({ ...previous, ...change }), replace })
+  // Only a drill starts the dashboard from the top: after picking a month or flipping a toggle
+  // the user is looking at what they just clicked, so the column keeps its place.
+  const updateView = (change: Partial<ViewSearch>, { replace = false, resetScroll = false } = {}) => {
+    void navigate({ search: (previous) => ({ ...previous, ...change }), replace, resetScroll })
   }
 
   const actions: DrillActions = {
     hrefForScope: (target: Scope) =>
       router.buildLocation({ to: '/', search: (previous) => ({ ...previous, ...searchForScope(target) }) })
         .href,
-    drillTo: (target: Scope) => updateView(searchForScope(target)),
+    drillTo: (target: Scope) => updateView(searchForScope(target), { resetScroll: true }),
     selectPeriod: (target: Period) => updateView({ period: target }),
   }
 
   // A citation drills the dashboard into exactly what the answer cited: its scope and period.
   const showCitation = (citation: Extract<ResolvedCitation, { status: 'resolved' }>) => {
-    updateView({ ...searchForScope(citation.scope), period: citation.period })
+    updateView({ ...searchForScope(citation.scope), period: citation.period }, { resetScroll: true })
   }
 
   return (
@@ -79,7 +82,14 @@ function ConsolePage() {
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <main className="min-w-0 flex-1 overflow-y-auto px-6 py-6">
+        {/* Each column scrolls on its own and is `relative`, so absolutely positioned content
+            (screen-reader-only captions, tooltips) stays inside it instead of stretching the
+            page below the layout. */}
+        <main
+          id="dashboard"
+          data-scroll-restoration-id="dashboard"
+          className="relative min-w-0 flex-1 overflow-y-auto px-6 py-6"
+        >
           <Dashboard
             dataset={dataset}
             scope={scope}
@@ -91,7 +101,7 @@ function ConsolePage() {
           />
         </main>
 
-        <div className="flex min-h-[640px] flex-col border-t border-line lg:min-h-0 lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l">
+        <div className="relative flex min-h-[640px] flex-col border-t border-line lg:min-h-0 lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l">
           <ErrorBoundary fallback={({ reset }) => <SectionCrashed name="assistant" reset={reset} />}>
             <ChatPanel
               dataset={dataset}

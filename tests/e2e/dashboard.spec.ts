@@ -56,3 +56,25 @@ test('picking a month in the chart’s table moves the whole dashboard to it', a
   await expect(page).toHaveURL(/period=2026-03/)
   await expect(page.getByLabel('Key figures')).toContainText('Revenue, Mar 2026')
 })
+
+// At desktop width the dashboard and the assistant each scroll inside their own column, so the
+// window itself must not scroll. Hidden screen-reader text (table captions) once escaped the
+// scrolling column and stretched the page below the layout.
+test('the window does not scroll at desktop width, however long the dashboard is', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 932 })
+  await page.goto('/?market=ca')
+  await expect(page.getByRole('region', { name: 'Products in Canada' })).toBeVisible()
+  const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('drilling from the bottom of the dashboard starts the next level at the top', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.goto('/')
+  const dashboard = page.locator('#dashboard')
+  await dashboard.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+
+  await page.getByRole('region', { name: 'Regions' }).getByRole('link', { name: 'North America' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'North America' })).toBeVisible()
+  await expect.poll(() => dashboard.evaluate((element) => element.scrollTop)).toBe(0)
+})
