@@ -197,18 +197,26 @@ One set of schemas covers the dataset, the chat stream events, the API responses
 form. Types are inferred from the schemas, so there's no `any` and nothing is typed twice, and
 the data is checked at runtime where it enters the app.
 
-### Every number is computed from the fact table
+### One source of truth for the numbers: the fact table
 
-`data.json` has a fact table (one row per market, product and month) and, next to it,
-precomputed KPIs per market for the latest month. They don't fully agree: revenue matches to
-the dollar and growth exactly, but forecast attainment is off by up to 1.1 points (India: 104.2%
-from the rows, 103.1% precomputed). I compute revenue, growth, attainment and month-on-month
-change from the rows, for every level and every month. The precomputed block only exists for
-markets at the latest month, so using it would mean two sources of truth for the same metric on
-the same screen. From it I keep only what the rows can't give: market share (external data),
-status and the anomaly notes (business judgements). Tests pin the results to values computed
-separately from the raw rows: May 2026 portfolio revenue $22,850,419, Germany at −31.0% year on
-year in March 2026.
+`data.json` carries the same metrics twice: a fact table (one row per market, product and month)
+and a block of precomputed KPIs per market for the latest month. While checking the data I
+noticed the two disagree. Revenue matches (off by $2 at most, rounding) and growth matches
+exactly, but forecast attainment is off by up to 1.1 points: India is at 104.2% from the rows
+and 103.1% in the precomputed block.
+
+Showing both would put two different numbers for the same metric in front of the user, on a
+console whose whole point is being trustworthy. So I rebuilt every number from one source of
+truth, the fact table: revenue, growth, attainment and month-on-month change, for every level
+(portfolio, region, market, product) and every month. The starter pack's contract allows this
+("you're free to recompute anything from `series`"), and it's the only option that also covers
+regions, products and past months, which the precomputed block doesn't.
+
+From the precomputed block I keep only what the rows can't give: market share (external data),
+the status flag and the anomaly notes (business judgements). Anyone comparing the dashboard with
+`data.json` will see attainment differ by up to 1.1 points; this is why. Tests pin the results to
+values computed separately from the raw rows: May 2026 portfolio revenue $22,850,419, Germany at
+−31.0% year on year in March 2026.
 
 ### A bad link degrades instead of breaking
 
