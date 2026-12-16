@@ -12,9 +12,20 @@ import type { SupportedLocale } from '#/domain/format'
 import { breakdown } from '#/domain/kpis'
 import { scopeKey, scopeName } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
+import { Card, CardTitle } from '#/ui/card'
 import { StatusBadge } from '#/ui/status-badge'
-import { DrillLink } from './drill'
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from '#/ui/table'
 import type { DrillActions } from './drill'
+import { DrillLink } from './drill-link'
 
 export interface BreakdownTableProps {
   dataset: Dataset
@@ -44,78 +55,54 @@ export function BreakdownTable({ dataset, scope, period, locale, actions }: Brea
   const currency = dataset.meta.currency
   const showStatus = scope.level === 'region'
   const title = titleFor(dataset, scope)
-  const cell = 'px-3 py-2 text-right tabular'
 
   return (
-    <section
-      aria-labelledby="breakdown"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4"
-    >
-      <h2 id="breakdown" className="text-[15px] font-semibold">
-        {title}
-      </h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <caption className="sr-only">{title}, revenue and performance. Select a name to drill in.</caption>
-          <thead className="bg-surface-subtle text-xs text-ink-muted">
-            <tr>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
-                Name
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                Revenue
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                Share of total
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                Growth YoY
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                Attainment
-              </th>
-              {showStatus ? (
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
-                  Status
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const rowScope = row.scope
-              const market =
-                rowScope.level === 'market'
-                  ? dataset.markets.find((candidate) => candidate.id === rowScope.marketId)
-                  : undefined
-              return (
-                <tr key={scopeKey(row.scope)} className="border-t border-line">
-                  <th scope="row" className="px-3 py-2 text-left font-medium">
-                    <DrillLink
-                      scope={row.scope}
-                      actions={actions}
-                      className="text-action hover:text-action-hover hover:underline"
-                    >
-                      {row.name}
-                    </DrillLink>
-                  </th>
-                  <td className={cell}>{formatMoney(row.actual, { locale, currency })}</td>
-                  <td className={cell}>
-                    {formatPercent(scopeTotal === 0 ? null : (row.actual / scopeTotal) * 100, { locale })}
-                  </td>
-                  <td className={cell}>{formatPercent(row.growthPct, { locale, signed: true })}</td>
-                  <td className={cell}>{formatPercent(row.attainmentPct, { locale })}</td>
-                  {showStatus ? (
-                    <td className="px-3 py-2">
-                      {market ? <StatusBadge status={market.kpis.status} /> : null}
-                    </td>
-                  ) : null}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <Card>
+      <CardTitle>{title}</CardTitle>
+      <Table>
+        <TableCaption>{title}, revenue and performance. Select a name to drill in.</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead align="end">Revenue</TableHead>
+            <TableHead align="end">Share of total</TableHead>
+            <TableHead align="end">Growth YoY</TableHead>
+            <TableHead align="end">Attainment</TableHead>
+            {showStatus ? <TableHead>Status</TableHead> : null}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => {
+            const rowScope = row.scope
+            const market =
+              rowScope.level === 'market'
+                ? dataset.markets.find((candidate) => candidate.id === rowScope.marketId)
+                : undefined
+            return (
+              <TableRow key={scopeKey(row.scope)} className="first:border-t">
+                <TableRowHead>
+                  <DrillLink
+                    scope={row.scope}
+                    actions={actions}
+                    className="text-action hover:text-action-hover hover:underline"
+                  >
+                    {row.name}
+                  </DrillLink>
+                </TableRowHead>
+                <TableCell numeric>{formatMoney(row.actual, { locale, currency })}</TableCell>
+                <TableCell numeric>
+                  {formatPercent(scopeTotal === 0 ? null : (row.actual / scopeTotal) * 100, { locale })}
+                </TableCell>
+                <TableCell numeric>{formatPercent(row.growthPct, { locale, signed: true })}</TableCell>
+                <TableCell numeric>{formatPercent(row.attainmentPct, { locale })}</TableCell>
+                {showStatus ? (
+                  <TableCell>{market ? <StatusBadge status={market.kpis.status} /> : null}</TableCell>
+                ) : null}
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+    </Card>
   )
 }

@@ -31,7 +31,8 @@ import {
   ViewSearchSchema,
 } from '#/state/view-state'
 import type { ViewSearch } from '#/state/view-state'
-import { ErrorBoundary, SectionCrashed } from '#/ui/error-boundary'
+import { ErrorBoundary } from '#/ui/error-boundary'
+import { SectionCrashed } from '#/ui/section-crashed'
 
 export const Route = createFileRoute('/')({
   validateSearch: ViewSearchSchema,
@@ -102,7 +103,7 @@ function ConsolePage() {
         </main>
 
         <div className="relative flex min-h-[640px] flex-col border-t border-line lg:min-h-0 lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l">
-          <ErrorBoundary fallback={({ reset }) => <SectionCrashed name="assistant" reset={reset} />}>
+          <ErrorBoundary fallback={({ reset }) => <SectionCrashed name="assistant" onRetry={reset} />}>
             <ChatPanel
               dataset={dataset}
               locale={locale}

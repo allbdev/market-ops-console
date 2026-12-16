@@ -5,8 +5,8 @@
 import type { Dataset } from '#/contract/dataset'
 import { scopeKey, scopeName, scopePath } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
-import { DrillLink } from './drill'
 import type { DrillActions } from './drill'
+import { DrillLink } from './drill-link'
 
 export interface BreadcrumbProps {
   dataset: Dataset

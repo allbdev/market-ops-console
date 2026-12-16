@@ -25,7 +25,7 @@ export const Portfolio = meta.story({
     await expect(args.actions.selectPeriod).toHaveBeenCalledWith('2026-03')
     await userEvent.selectOptions(canvas.getByLabelText('Format'), 'de-DE')
     await expect(args.onLocaleChange).toHaveBeenCalledWith('de-DE')
-    await userEvent.click(canvas.getByRole('button', { name: 'Analyst' }))
+    await userEvent.click(canvas.getByRole('radio', { name: 'Analyst' }))
     await expect(args.onModeChange).toHaveBeenCalledWith('analyst')
   },
 })

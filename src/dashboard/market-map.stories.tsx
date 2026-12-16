@@ -32,7 +32,7 @@ export const Attainment = meta.story({
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('link', { name: /^Germany, forecast attainment/ }))
     await expect(args.actions.drillTo).toHaveBeenCalledWith({ level: 'market', marketId: 'de' })
-    await userEvent.click(canvas.getByRole('button', { name: 'Share' }))
+    await userEvent.click(canvas.getByRole('radio', { name: 'Share' }))
     await expect(args.onMetricChange).toHaveBeenCalledWith('share')
   },
 })

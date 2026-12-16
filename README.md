@@ -104,15 +104,19 @@ src/
                          pre-projected shapes), revenue trend, breakdown table, and
                          later the radar, heat map and markets table
   alerts/                Alert configurator form
-  ui/                    Design tokens and base components (status badge, chart frame,
-                         error boundary)
+  ui/                    The design system: shadcn/ui primitives restyled with the tokens
+                         (button, toggle group, native select, card, table, textarea,
+                         badge, skeleton) and shared pieces built on them (chart frame,
+                         error boundary and its fallbacks, status shape and badge)
 scripts/                 build-map-geometry.mjs: projects the map shapes once
   data/                  data.json and fixtures.json from the starter pack
 tests/e2e/               Playwright tests
 .storybook/              Storybook config and decorators
 ```
 
-Stories (`*.stories.tsx`) and tests (`*.test.ts(x)`) sit next to the code they cover.
+Every component lives in its own file, with its own test (`*.test.tsx`) and its own story
+(`*.stories.tsx`) next to it. Screens are composed from the primitives in `ui/`, so there are no
+hand-built buttons, selects or toggles inside feature code.
 Built so far: the app shell and design tokens, the contracts (`contract/`), the domain
 layer (`domain/`), the dataset query and URL view state (`state/`), both API routes, the mock
 assistant, the assistant panel (`chat/`), the executive dashboard (`dashboard/`: header with
@@ -197,6 +201,13 @@ shadcn/ui puts the component source in the repo, so I can change it, and Tailwin
 tokens (colour, including status and the diverging scale, spacing, radius, type, motion) from
 CSS variables. That makes it a design system, not ad-hoc CSS. I weighed a full component library
 (MUI, Mantine); they're faster to start but harder to give a distinct look and heavier to ship.
+
+The primitives sit in `src/ui/`, restyled to the design canvas, and every screen is built from
+them. Two choices worth defending: the period and number-format pickers are styled native
+`<select>`s rather than custom dropdowns, because the browser's own picker already works with
+every screen reader, the keyboard and a phone's native wheel; and the view-mode and map-metric
+switches are Radix toggle groups, which give one Tab stop per group, arrow keys between options
+and the right radio semantics for free.
 
 ### Zod as the single contract
 

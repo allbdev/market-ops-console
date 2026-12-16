@@ -4,14 +4,16 @@
  *
  * Each row says why in numbers (attainment and growth for the selected period) and adds the
  * dataset's latest anomaly up to that period, dated, since it may describe an earlier month.
- * The list itself is the dataset's judgement at the latest period (see `marketsNeedingAttention`). Status is shown as shape, word and colour.
+ * The list itself is the dataset's judgement at the latest period (see
+ * `marketsNeedingAttention`). Status is shown as shape, word and colour.
  */
 import type { SupportedLocale } from '#/domain/format'
 import { formatPercent, formatPeriod } from '#/domain/format'
 import type { MarketNeedingAttention } from '#/domain/kpis'
-import { STATUS_STYLES, StatusShape } from '#/ui/status-badge'
-import { DrillLink } from './drill'
+import { Card, CardTitle } from '#/ui/card'
+import { STATUS_STYLES, StatusShape } from '#/ui/status-shape'
 import type { DrillActions } from './drill'
+import { DrillLink } from './drill-link'
 
 export interface RiskListProps {
   /** Flagged markets, already in display order (see `attentionInScope`). */
@@ -23,13 +25,8 @@ export interface RiskListProps {
 /** The list of markets that need attention, or a short all-clear when there are none. */
 export function RiskList({ entries, locale, actions }: RiskListProps) {
   return (
-    <section
-      aria-labelledby="needs-attention"
-      className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-surface p-4"
-    >
-      <h2 id="needs-attention" className="mb-2 text-[15px] font-semibold">
-        Needs attention
-      </h2>
+    <Card>
+      <CardTitle>Needs attention</CardTitle>
       {entries.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-ink-secondary">
           <StatusShape status="on_track" size={12} />
@@ -69,6 +66,6 @@ export function RiskList({ entries, locale, actions }: RiskListProps) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   )
 }
