@@ -62,7 +62,7 @@ pnpm verify                           # every check the pre-push hook and CI run
 The assistant is a mock. Ask it about Germany, at-risk markets, the portfolio, or next year to
 see the different answer types; "force error" makes it fail on purpose.
 
-Error tracking is off by default. To send errors to Sentry, copy `.env.example` to `.env` and set
+Locally, error tracking is off by default; the live deploy has it on. To send errors to Sentry, copy `.env.example` to `.env` and set
 `VITE_SENTRY_DSN` (or set it in the Vercel project) before building. Without it, caught errors
 go to the browser console and nothing extra is downloaded.
 
@@ -367,7 +367,8 @@ answer, a failed alert save) goes through one function, `reportError`, tagged wi
 happened (`section`, `feature: chat`, `feature: alerts`). With a Sentry DSN configured, that is
 Sentry; without one, the console. The Sentry SDK is loaded on demand and only when a DSN is set,
 and it reports errors only: no tracing or session replay, which would add weight and collect
-more than a demo needs.
+more than a demo needs. The live deploy has a DSN set in Vercel, and its errors arrive in Sentry
+tagged with the environment (production or preview).
 
 Core Web Vitals (LCP, INP, CLS, FCP, TTFB) are measured with the `web-vitals` library and sent
 to `POST /api/vitals`, which validates them with a Zod contract and logs one line each (visible
