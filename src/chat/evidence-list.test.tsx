@@ -16,6 +16,10 @@ describe('EvidenceList', () => {
     ]
     render(<EvidenceList citations={citations} onSelectCitation={onSelectCitation} />)
 
+    // The heading names the list, so a screen reader can say what the chips are on entering it.
+    expect(
+      screen.getByRole('list', { name: 'Evidence used. Select one to show it on the dashboard' }),
+    ).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: /Germany, March dip/ }))
     expect(onSelectCitation).toHaveBeenCalledWith(expect.objectContaining({ period: '2026-03' }))

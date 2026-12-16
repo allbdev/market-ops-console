@@ -35,8 +35,10 @@ export function CitationChip({ number, citation, onSelect }: CitationChipProps) 
       onClick={() => onSelect(citation)}
       className="h-auto rounded-sm border-ai-border px-2 py-1 font-normal duration-150 hover:border-ai hover:bg-ai-surface"
     >
-      <span className="font-bold text-ai tabular">{number}</span>
-      {citation.label}
+      {/* Spoken as "Evidence 1: Germany, Mar 2026, show on the dashboard". Reached by Tab, the
+          visible "1 Germany, Mar 2026" alone did not say what the button is. */}
+      <span className="sr-only">Evidence</span> <span className="font-bold text-ai tabular">{number}</span>
+      <span className="sr-only">:</span> {citation.label}
       <span className="sr-only">, show on the dashboard</span>
     </Button>
   )

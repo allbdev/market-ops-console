@@ -17,7 +17,8 @@ describe('CitationChip', () => {
     })
     render(<CitationChip number={1} citation={citation} onSelect={onSelect} />)
 
-    const chip = screen.getByRole('button', { name: /Germany, March dip, show on the dashboard/ })
+    // The name says what the chip is: reached by Tab, "1 Germany, March dip" alone gave no context.
+    const chip = screen.getByRole('button', { name: 'Evidence 1: Germany, March dip, show on the dashboard' })
     await user.click(chip)
     expect(onSelect).toHaveBeenCalledWith(citation)
   })
