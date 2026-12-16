@@ -6,7 +6,7 @@ import { BrandMark } from './brand-mark'
 
 const meta = preview.meta({
   component: BrandMark,
-  args: { actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() } },
+  args: { actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() } },
 })
 
 export const Default = meta.story({

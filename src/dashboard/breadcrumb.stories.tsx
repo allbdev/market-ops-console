@@ -10,7 +10,7 @@ const meta = preview.meta({
   args: {
     dataset,
     scope: { level: 'portfolio' },
-    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() },
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
   },
 })
 

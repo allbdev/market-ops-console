@@ -69,6 +69,12 @@
   --series-actual: #1f4fd1; /* solid */
   --series-forecast: #12161f; /* dashed */
   --series-prior-year: #8a919c; /* dotted, graphics only (3.2:1), never text */
+  /* Radar comparison: up to four markets, each also told apart by line style and point shape.
+     All 4.5:1 or better on white, so they also work as legend text. */
+  --compare-1: #1f4fd1; /* solid, circle */
+  --compare-2: #b4400b; /* dashed, square */
+  --compare-3: #0f6b63; /* dotted, triangle */
+  --compare-4: #12161f; /* dash-dot, diamond */
 
   /* Motion */
   --duration-fast: 150ms;
@@ -124,6 +130,10 @@
   --color-ai-border: var(--ai-border);
   --color-ai-ink: var(--ai-ink);
   --color-source: var(--source);
+  --color-compare-1: var(--compare-1);
+  --color-compare-2: var(--compare-2);
+  --color-compare-3: var(--compare-3);
+  --color-compare-4: var(--compare-4);
   --color-diverging-1: var(--diverging-1);
   --color-diverging-2: var(--diverging-2);
   --color-diverging-3: var(--diverging-3);

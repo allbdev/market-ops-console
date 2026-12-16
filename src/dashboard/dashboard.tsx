@@ -1,6 +1,8 @@
 /**
  * The dashboard body for one scope and period: heading, headline tiles, the map beside the
- * "needs attention" list, the revenue trend, and the breakdown one level down.
+ * "needs attention" list, the revenue trend, and the breakdown one level down. The analyst
+ * view adds the radar comparison, the growth heat map and the full markets table; the
+ * executive view leaves them out so it stays a short read.
  *
  * A layout component only: every number comes from `domain/`, and navigation goes through the
  * `DrillActions` the page passes in. Each section is its own component, and each chart sits in
@@ -11,12 +13,15 @@ import type { Period } from '#/contract/period'
 import type { SupportedLocale } from '#/domain/format'
 import { attentionInScope } from '#/domain/insights'
 import type { Scope } from '#/domain/scope'
-import type { MapMetric } from '#/state/view-state'
+import type { DashboardMode, MapMetric } from '#/state/view-state'
 import { BreakdownTable } from './breakdown-table'
+import { GrowthHeatmap } from './growth-heatmap'
 import type { DrillActions } from './drill'
 import { KpiTiles } from './kpi-tiles'
 import { MarketMap } from './market-map'
+import { MarketsTable } from './markets-table'
 import { PageHeading } from './page-heading'
+import { RadarCompare } from './radar-compare'
 import { RevenueTrend } from './revenue-trend'
 import { RiskList } from './risk-list'
 
@@ -24,10 +29,14 @@ export interface DashboardProps {
   dataset: Dataset
   scope: Scope
   period: Period
+  mode: DashboardMode
   mapMetric: MapMetric
+  /** Markets on the radar (analyst view), already resolved against the dataset. */
+  comparedIds: ReadonlyArray<string>
   locale: SupportedLocale
   actions: DrillActions
   onMapMetricChange: (metric: MapMetric) => void
+  onCompareChange: (ids: Array<string>) => void
 }
 
 /** Everything in the main column of the console, for the scope and period in view. */
@@ -35,10 +44,13 @@ export function Dashboard({
   dataset,
   scope,
   period,
+  mode,
   mapMetric,
+  comparedIds,
   locale,
   actions,
   onMapMetricChange,
+  onCompareChange,
 }: DashboardProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -58,6 +70,19 @@ export function Dashboard({
       </div>
       <RevenueTrend dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
       <BreakdownTable dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
+      {mode === 'analyst' ? (
+        <>
+          <RadarCompare
+            dataset={dataset}
+            period={period}
+            comparedIds={comparedIds}
+            locale={locale}
+            onCompareChange={onCompareChange}
+          />
+          <GrowthHeatmap dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
+          <MarketsTable dataset={dataset} period={period} locale={locale} actions={actions} />
+        </>
+      ) : null}
     </div>
   )
 }

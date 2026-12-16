@@ -13,7 +13,7 @@ const meta = preview.meta({
     period: '2026-05',
     mode: 'executive',
     locale: 'en-US',
-    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() },
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
     onModeChange: fn(),
     onLocaleChange: fn(),
   },

@@ -1,0 +1,41 @@
+/** Stories for MarketsTable: the latest month, March 2026, and sorted by revenue. */
+import { expect, fn } from 'storybook/test'
+import preview from '../../.storybook/preview'
+import { dataset } from '#/test/dataset'
+import { hrefForScope } from '#/test/drill-href'
+import { MarketsTable } from './markets-table'
+
+const meta = preview.meta({
+  component: MarketsTable,
+  args: {
+    dataset,
+    period: '2026-05',
+    locale: 'en-US',
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[960px]">
+        <Story />
+      </div>
+    ),
+  ],
+})
+
+export const Latest = meta.story({
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('rowheader')).toHaveLength(13)
+  },
+})
+
+export const March2026 = meta.story({ args: { period: '2026-03' } })
+
+export const SortByRevenue = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const header = canvas.getByRole('columnheader', { name: /^Revenue/ })
+    await userEvent.click(canvas.getByRole('button', { name: /^Revenue/ }))
+    await expect(header).toHaveAttribute('aria-sort', 'descending')
+  },
+})
+
+export const GermanNumbers = meta.story({ args: { locale: 'de-DE' } })

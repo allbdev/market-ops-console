@@ -16,7 +16,7 @@ const meta = preview.meta({
     period: '2026-05',
     metric: 'attainment',
     locale: 'en-US',
-    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() },
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
     onMetricChange: fn(),
   },
   decorators: [

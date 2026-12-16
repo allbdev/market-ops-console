@@ -17,6 +17,7 @@ import { ChatPanel } from '#/chat/chat-panel'
 import type { Period } from '#/contract/period'
 import { AppHeader } from '#/dashboard/app-header'
 import { Dashboard } from '#/dashboard/dashboard'
+import { comparedMarketIds } from '#/domain/compare'
 import type { DrillActions } from '#/dashboard/drill'
 import type { ResolvedCitation } from '#/domain/citations'
 import { formatPeriod } from '#/domain/format'
@@ -62,11 +63,13 @@ function ConsolePage() {
         .href,
     drillTo: (target: Scope) => updateView(searchForScope(target), { resetScroll: true }),
     selectPeriod: (target: Period) => updateView({ period: target }),
+    showScopeAt: (target: Scope, targetPeriod: Period) =>
+      updateView({ ...searchForScope(target), period: targetPeriod }, { resetScroll: true }),
   }
 
   // A citation drills the dashboard into exactly what the answer cited: its scope and period.
   const showCitation = (citation: Extract<ResolvedCitation, { status: 'resolved' }>) => {
-    updateView({ ...searchForScope(citation.scope), period: citation.period }, { resetScroll: true })
+    actions.showScopeAt(citation.scope, citation.period)
   }
 
   return (
@@ -95,10 +98,13 @@ function ConsolePage() {
             dataset={dataset}
             scope={scope}
             period={period}
+            mode={search.mode}
             mapMetric={search.mapMetric}
+            comparedIds={comparedMarketIds(dataset, search.compare, scope, period)}
             locale={locale}
             actions={actions}
             onMapMetricChange={(mapMetric) => updateView({ mapMetric }, { replace: true })}
+            onCompareChange={(compare) => updateView({ compare }, { replace: true })}
           />
         </main>
 

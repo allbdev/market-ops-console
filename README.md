@@ -102,7 +102,8 @@ src/
   chat/                  Stream parser, chat reducer hook, chat components
   dashboard/             Header, breadcrumb, KPI tiles, risk list, map (with its
                          pre-projected shapes), revenue trend, breakdown table, and
-                         later the radar, heat map and markets table
+                         and, in the analyst view, the radar comparison, growth heat
+                         map and sortable markets table
   alerts/                Alert configurator form
   ui/                    The design system: shadcn/ui primitives restyled with the tokens
                          (button, toggle group, native select, card, table, textarea,
@@ -121,8 +122,10 @@ Built so far: the app shell and design tokens, the contracts (`contract/`), the 
 layer (`domain/`), the dataset query and URL view state (`state/`), both API routes, the mock
 assistant, the assistant panel (`chat/`), the executive dashboard (`dashboard/`: header with
 drill path, period and number format, KPI tiles, map with Europe inset, needs-attention list,
-revenue trend, breakdown down to products), and the full check pipeline (pre-push hook and
-CI). Still to come: the analyst view, alerts, and the extra polish listed in the roadmap.
+revenue trend, breakdown down to products), the analyst view (radar comparison of up to four
+markets kept in the URL, a markets-by-month growth heat map you can drive from the keyboard,
+and a sortable table of every market), and the full check pipeline (pre-push hook and CI).
+Still to come: alerts, and the extra polish listed in the roadmap.
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
 and `domain/` know nothing about React, so the numbers can be tested on their own. Components
@@ -287,6 +290,15 @@ get a zoomed inset; there they are the focusable, clickable shapes, and on the w
 are drawn for context only, so a keyboard user meets each market once. For the extra advanced chart I picked the **heat map** (markets by
 month) over the growth-vs-share scatter: a heat map is a table, so it's accessible by nature, and
 it shows the Germany March dip at a glance.
+
+The heat map is a real `<table>`: one Tab stop, arrow keys between cells, and Enter (or a click)
+shows that market and month, as one step the back button undoes. Each cell's spoken label
+carries the market, the month and the growth; the printed number drops the "%" so all 24 months
+fit across the card. The radar compares markets only, not regions: market share is external
+data that exists per market, and a region's share would be a number I made up. Its four scales
+are fixed over every market and month, so a shape only moves when its own numbers move. The
+markets table uses TanStack Table for sorting; the sort order is local state rather than URL
+state, because it's a viewing preference, not what you're looking at.
 
 ### Drilling in: real links, with history that follows the drill path
 

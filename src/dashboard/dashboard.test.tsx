@@ -6,24 +6,34 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Scope } from '#/domain/scope'
+import type { DashboardMode } from '#/state/view-state'
 import { dataset } from '#/test/dataset'
 import { drillActionSpies } from '#/test/drill-actions'
 import { Dashboard } from './dashboard'
 
-function renderDashboard(scope: Scope, onMapMetricChange = vi.fn()) {
+function renderDashboard(scope: Scope, onMapMetricChange = vi.fn(), mode: DashboardMode = 'executive') {
   render(
     <Dashboard
       dataset={dataset}
       scope={scope}
       period="2026-05"
+      mode={mode}
       mapMetric="attainment"
+      comparedIds={['de', 'gb']}
       locale="en-US"
       actions={drillActionSpies()}
       onMapMetricChange={onMapMetricChange}
+      onCompareChange={vi.fn()}
     />,
   )
   return onMapMetricChange
 }
+
+const ANALYST_SECTIONS = [
+  /^Compare markets/,
+  'Year-on-year growth by market and month',
+  /^All markets/,
+] as const
 
 describe('Dashboard', () => {
   it('shows every section at the portfolio', () => {
@@ -47,5 +57,19 @@ describe('Dashboard', () => {
     const onMapMetricChange = renderDashboard({ level: 'portfolio' })
     await user.click(screen.getByRole('radio', { name: 'Share' }))
     expect(onMapMetricChange).toHaveBeenCalledWith('share')
+  })
+
+  it('keeps the executive view short: no radar, heat map or markets table', () => {
+    renderDashboard({ level: 'portfolio' })
+    for (const name of ANALYST_SECTIONS) {
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it('adds the radar, heat map and markets table in the analyst view', () => {
+    renderDashboard({ level: 'portfolio' }, vi.fn(), 'analyst')
+    for (const name of ANALYST_SECTIONS) {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument()
+    }
   })
 })

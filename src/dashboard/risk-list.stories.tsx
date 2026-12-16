@@ -11,7 +11,7 @@ const meta = preview.meta({
   args: {
     entries: attentionInScope(dataset, { level: 'portfolio' }, '2026-05'),
     locale: 'en-US',
-    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() },
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
   },
   decorators: [
     (Story) => (

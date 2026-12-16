@@ -18,6 +18,8 @@ export interface DrillActions {
   drillTo: (scope: Scope) => void
   /** Moves the dashboard to another month. */
   selectPeriod: (period: Period) => void
+  /** Moves to `scope` and `period` together, as one history step (a heat map cell). */
+  showScopeAt: (scope: Scope, period: Period) => void
 }
 
 /**

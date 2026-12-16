@@ -15,5 +15,6 @@ export function drillActionSpies() {
     hrefForScope,
     drillTo: vi.fn<(scope: Scope) => void>(),
     selectPeriod: vi.fn<(period: Period) => void>(),
+    showScopeAt: vi.fn<(scope: Scope, period: Period) => void>(),
   } satisfies DrillActions
 }

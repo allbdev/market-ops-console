@@ -8,7 +8,7 @@ const meta = preview.meta({
   component: DrillLink,
   args: {
     scope: { level: 'market', marketId: 'de' },
-    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() },
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn(), showScopeAt: fn() },
     children: 'Germany',
     className: 'text-action hover:text-action-hover hover:underline',
   },
