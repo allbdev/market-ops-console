@@ -7,7 +7,7 @@
  * as in most chat tools. Asking is disabled while an answer streams.
  */
 import { useId, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { FormEvent, KeyboardEvent, Ref } from 'react'
 import { ChatRequestSchema } from '#/contract/chat'
 import { Button } from '#/ui/button'
 import { Textarea } from '#/ui/textarea'
@@ -20,10 +20,12 @@ export interface ChatComposerProps {
   onAsk: (question: string) => void
   /** Stops the streaming answer. */
   onStop: () => void
+  /** The question box, so the panel can move focus to it after a suggested question. */
+  inputRef?: Ref<HTMLTextAreaElement>
 }
 
 /** The question form. */
-export function ChatComposer({ streaming, onAsk, onStop }: ChatComposerProps) {
+export function ChatComposer({ streaming, onAsk, onStop, inputRef }: ChatComposerProps) {
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
   const inputId = useId()
@@ -69,6 +71,7 @@ export function ChatComposer({ streaming, onAsk, onStop }: ChatComposerProps) {
       </label>
       <div className="flex items-end gap-2">
         <Textarea
+          ref={inputRef}
           id={inputId}
           rows={2}
           value={draft}

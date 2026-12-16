@@ -6,7 +6,10 @@
 import { answerStatusLabel } from './answer-status-badge'
 import type { ChatTurn } from './chat-reducer'
 
-/** What the live region says about a turn. Empty while the answer is still streaming. */
+/**
+ * What the live region says about a turn. Empty while the answer is still streaming, and for a
+ * failure, which the error box announces itself (`role="alert"`): saying it here too doubled it.
+ */
 export function announcementFor(turn: ChatTurn | undefined): string {
   if (!turn) return ''
   const { answer } = turn
@@ -16,7 +19,7 @@ export function announcementFor(turn: ChatTurn | undefined): string {
     case 'stopped':
       return 'Answer stopped. The partial answer is kept.'
     case 'error':
-      return 'The assistant couldn’t answer.'
+      return ''
     case 'done': {
       const label = answerStatusLabel(answer.kind === 'abstain' ? 'abstain' : answer.confidence)
       return `Answer complete. ${label}. ${answer.text}`

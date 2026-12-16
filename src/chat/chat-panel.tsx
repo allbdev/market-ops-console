@@ -38,6 +38,15 @@ export interface ChatPanelProps {
 export function ChatPanel({ dataset, locale, contextLabel, onSelectCitation, transport }: ChatPanelProps) {
   const { turns, streaming, ask, stop, retry } = useChatStream(transport)
   const conversationEndRef = useRef<HTMLDivElement>(null)
+  const questionInputRef = useRef<HTMLTextAreaElement>(null)
+
+  // A suggested question removes the suggestions, and with them the button that had focus.
+  // Focus would fall back to the page (VoiceOver then says "web content" and the answer gets
+  // lost), so it moves to the question box: ready for a follow-up, inside the assistant.
+  const askSuggested = (question: string) => {
+    ask(question)
+    questionInputRef.current?.focus()
+  }
 
   // Esc stops the answer from anywhere on the page, not only from inside the panel.
   useEffect(() => {
@@ -64,7 +73,7 @@ export function ChatPanel({ dataset, locale, contextLabel, onSelectCitation, tra
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
         {turns.length === 0 ? (
-          <ChatEmptyState onAsk={ask} />
+          <ChatEmptyState onAsk={askSuggested} />
         ) : (
           <Conversation
             turns={turns}
@@ -78,7 +87,7 @@ export function ChatPanel({ dataset, locale, contextLabel, onSelectCitation, tra
       </div>
 
       <AnswerAnnouncer latestTurn={turns.at(-1)} />
-      <ChatComposer streaming={streaming} onAsk={ask} onStop={stop} />
+      <ChatComposer streaming={streaming} onAsk={ask} onStop={stop} inputRef={questionInputRef} />
     </aside>
   )
 }

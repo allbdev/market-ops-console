@@ -23,15 +23,14 @@ describe('announcementFor', () => {
     expect(announcementFor(done)).toBe('Answer complete. Medium confidence. Germany fell.')
   })
 
-  it('says when the assistant abstained, stopped or failed', () => {
+  it('says when the assistant abstained or stopped, and leaves failures to the error box', () => {
     const abstained = turn({ status: 'done', text: 'No.', kind: 'abstain', confidence: 'low', citations: [] })
     expect(announcementFor(abstained)).toContain('Can’t answer from this data')
     expect(announcementFor(turn({ status: 'stopped', text: 'x' }))).toBe(
       'Answer stopped. The partial answer is kept.',
     )
-    expect(announcementFor(turn({ status: 'error', text: '', message: 'm' }))).toBe(
-      'The assistant couldn’t answer.',
-    )
+    // A failure is spoken by the error box itself (role="alert"); saying it here too doubled it.
+    expect(announcementFor(turn({ status: 'error', text: '', message: 'm' }))).toBe('')
   })
 })
 

@@ -68,6 +68,14 @@ describe('ChatPanel', () => {
     expect(screen.getByText(SUGGESTED_QUESTIONS[0])).toBeInTheDocument()
   })
 
+  it('moves focus to the question box after a suggestion, so focus is not lost with the button', async () => {
+    // The suggestions disappear once the conversation starts. Without this, focus fell back to
+    // the page and VoiceOver read "web content" instead of the answer.
+    const { user } = renderPanel()
+    await user.click(screen.getByRole('button', { name: SUGGESTED_QUESTIONS[0] }))
+    expect(screen.getByRole('textbox', { name: 'Ask about the data' })).toHaveFocus()
+  })
+
   it('streams the answer progressively, then shows confidence, evidence and source data', async () => {
     const { scripted, user } = renderPanel()
     await ask(user, 'Why did Germany dip?')
