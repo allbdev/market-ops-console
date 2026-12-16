@@ -12,7 +12,7 @@ import type { Period } from '#/contract/period'
 import { formatMoney, formatPercent, formatPeriod } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
 import { attentionInScope, marketsInScope, strongestGrower } from '#/domain/insights'
-import { previousPeriod, scopeKpis } from '#/domain/kpis'
+import { latestAnomalyBy, previousPeriod, scopeKpis } from '#/domain/kpis'
 import type { Scope } from '#/domain/scope'
 import { StatusBadge, StatusShape } from '#/ui/status-badge'
 import { DrillLink } from './drill'
@@ -83,21 +83,35 @@ export function KpiTiles({ dataset, scope, period, locale, actions }: KpiTilesPr
         value={formatPercent(kpis.attainmentPct, { locale })}
         detail={`${money(kpis.actual)} actual vs ${money(kpis.forecast)} forecast`}
       />
-      <AttentionTile dataset={dataset} scope={scope} period={period} />
+      <AttentionTile dataset={dataset} scope={scope} period={period} locale={locale} />
       <GrowerTile dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
     </dl>
   )
 }
 
-function AttentionTile({ dataset, scope, period }: { dataset: Dataset; scope: Scope; period: Period }) {
+interface AttentionTileProps {
+  dataset: Dataset
+  scope: Scope
+  period: Period
+  locale: SupportedLocale
+}
+
+function AttentionTile({ dataset, scope, period, locale }: AttentionTileProps) {
   if (scope.level === 'market' || scope.level === 'product') {
     const market = dataset.markets.find((candidate) => candidate.id === scope.marketId)
     if (!market) return null
+    // Status is the dataset's judgement at its latest month; it doesn't move with the period, so
+    // say when it was made whenever an earlier month is in view. The anomaly keeps its own date.
+    const latest = dataset.meta.latestPeriod
+    const asOf = period === latest ? '' : `, as of ${formatPeriod(latest, locale)}`
+    const anomaly = latestAnomalyBy(market, period)
     return (
       <KpiTile
-        label={`${market.name} status`}
+        label={`${market.name} status${asOf}`}
         value={<StatusBadge status={market.kpis.status} className="text-xl" />}
-        detail={market.kpis.anomalies.at(-1)?.note ?? 'As judged at the latest period.'}
+        detail={
+          anomaly ? `${formatPeriod(anomaly.period, locale)}: ${anomaly.note}` : 'No anomalies reported.'
+        }
       />
     )
   }

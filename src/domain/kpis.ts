@@ -6,7 +6,7 @@
  * concern and happens in `format.ts`. A percentage whose base is zero comes back as `null`
  * instead of `Infinity` or `NaN`, so the UI can show "n/a" instead of a nonsense number.
  */
-import type { Dataset, Market } from '#/contract/dataset'
+import type { Anomaly, Dataset, Market } from '#/contract/dataset'
 import type { MarketStatus } from '#/contract/market-status'
 import type { Period } from '#/contract/period'
 import { totalsAt, totalsByPeriod } from './aggregate'
@@ -111,6 +111,18 @@ export function topMovers(
   }
 }
 
+/**
+ * A market's most recent anomaly at or before `period`, or `null`. Anomalies after the month
+ * in view are left out: looking at January, a March dip hasn't happened yet.
+ */
+export function latestAnomalyBy(market: Market, period: Period): Anomaly | null {
+  const known = market.kpis.anomalies.filter((anomaly) => anomaly.period <= period)
+  return known.reduce<Anomaly | null>(
+    (latest, anomaly) => (latest === null || anomaly.period > latest.period ? anomaly : latest),
+    null,
+  )
+}
+
 const STATUS_SEVERITY: Record<MarketStatus, number> = { off_track: 0, at_risk: 1, on_track: 2 }
 
 /** A market that is off track or at risk, with what the UI needs to say why. */
@@ -118,8 +130,12 @@ export interface MarketNeedingAttention {
   market: Market
   status: Exclude<MarketStatus, 'on_track'>
   kpis: ScopeKpis
-  /** The provider's note on the latest anomaly, if there is one, e.g. "Revenue fell 27%...". */
-  anomalyNote: string | null
+  /**
+   * The provider's latest anomaly up to the selected month, if any. It keeps its own period:
+   * the note ("Revenue fell 27% versus the prior month") describes that month, not the one in
+   * view, so the UI must show the date next to it.
+   */
+  anomaly: Anomaly | null
 }
 
 /**
@@ -135,12 +151,11 @@ export function marketsNeedingAttention(dataset: Dataset, period: Period): Array
   for (const market of dataset.markets) {
     const status = market.kpis.status
     if (status === 'on_track') continue
-    const latestAnomaly = market.kpis.anomalies.at(-1)
     flagged.push({
       market,
       status,
       kpis: scopeKpis(dataset, { level: 'market', marketId: market.id }, period),
-      anomalyNote: latestAnomaly?.note ?? null,
+      anomaly: latestAnomalyBy(market, period),
     })
   }
 

@@ -3,10 +3,11 @@
  * that drills into it.
  *
  * Each row says why in numbers (attainment and growth for the selected period) and adds the
- * dataset's anomaly note when there is one. Status is shown as shape, word and colour.
+ * dataset's latest anomaly up to that period, dated, since it may describe an earlier month.
+ * The list itself is the dataset's judgement at the latest period (see `marketsNeedingAttention`). Status is shown as shape, word and colour.
  */
 import type { SupportedLocale } from '#/domain/format'
-import { formatPercent } from '#/domain/format'
+import { formatPercent, formatPeriod } from '#/domain/format'
 import type { MarketNeedingAttention } from '#/domain/kpis'
 import { STATUS_STYLES, StatusShape } from '#/ui/status-badge'
 import { DrillLink } from './drill'
@@ -57,8 +58,10 @@ export function RiskList({ entries, locale, actions }: RiskListProps) {
                     {formatPercent(entry.kpis.attainmentPct, { locale })} of forecast,{' '}
                     {formatPercent(entry.kpis.growthPct, { locale, signed: true })} YoY
                   </span>
-                  {entry.anomalyNote ? (
-                    <span className="text-xs text-ink-secondary">{entry.anomalyNote}</span>
+                  {entry.anomaly ? (
+                    <span className="text-xs text-ink-secondary">
+                      {formatPeriod(entry.anomaly.period, locale)}: {entry.anomaly.note}
+                    </span>
                   ) : null}
                 </span>
               </DrillLink>

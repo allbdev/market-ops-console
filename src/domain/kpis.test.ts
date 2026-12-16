@@ -125,9 +125,18 @@ describe('marketsNeedingAttention', () => {
     expect(flagged.map((entry) => entry.market.id)).toEqual(['de', 'es', 'it', 'gb', 'br', 'fr'])
   })
 
-  it('carries the provider’s anomaly note', () => {
+  it('carries the provider’s latest anomaly with its month, so it isn’t read as current', () => {
     const germany = marketsNeedingAttention(dataset, LATEST).find((entry) => entry.market.id === 'de')
-    expect(germany?.anomalyNote).toMatch(/fell 27%/)
+    expect(germany?.anomaly).toEqual({
+      period: '2026-03',
+      type: 'dip',
+      note: expect.stringMatching(/fell 27%/),
+    })
+  })
+
+  it('leaves out an anomaly that happened after the selected month', () => {
+    const germany = marketsNeedingAttention(dataset, '2026-01').find((entry) => entry.market.id === 'de')
+    expect(germany?.anomaly).toBeNull()
   })
 })
 

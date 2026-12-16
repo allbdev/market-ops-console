@@ -59,6 +59,15 @@ describe('KpiTiles', () => {
     expect(tiles).toHaveTextContent('Strongest product')
   })
 
+  it('dates the status and the anomaly when looking at an earlier month', () => {
+    render(
+      <KpiTiles dataset={dataset} scope={GERMANY} period="2026-04" locale="en-US" actions={drillActions()} />,
+    )
+    const tiles = screen.getByLabelText('Key figures')
+    expect(tiles).toHaveTextContent('Germany status, as of May 2026')
+    expect(tiles).toHaveTextContent('Mar 2026: Revenue fell 27% versus the prior month.')
+  })
+
   it('shows the month-on-month change for a product', () => {
     const scope: Scope = { level: 'product', marketId: 'de', productId: 'veltrix' }
     render(
@@ -83,7 +92,7 @@ describe('RiskList', () => {
       expect.stringContaining('Brazil'),
       expect.stringContaining('France'),
     ])
-    expect(links[0]).toHaveTextContent('Revenue fell 27% versus the prior month.')
+    expect(links[0]).toHaveTextContent('Mar 2026: Revenue fell 27% versus the prior month.')
 
     await user.click(screen.getByRole('link', { name: /Spain/ }))
     expect(actions.drillTo).toHaveBeenCalledWith({ level: 'market', marketId: 'es' })
