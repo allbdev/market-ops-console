@@ -109,9 +109,10 @@ tests/e2e/               Playwright tests
 ```
 
 Stories (`*.stories.tsx`) and tests (`*.test.ts(x)`) sit next to the code they cover.
-Built so far: the app shell, the design tokens, `contract/chat.ts`, the mock assistant
-(`server/mock-chat.ts` and `routes/api/chat.ts`), `ui/status-badge.tsx`, and the full check
-pipeline (pre-push hook and CI).
+Built so far: the app shell and design tokens, the contracts (`contract/`), the domain
+layer (`domain/`: scope, aggregation, KPIs, formatting, citations), the dataset query and URL
+view state (`state/`), both API routes, the mock assistant, `ui/status-badge.tsx`, and the full
+check pipeline (pre-push hook and CI).
 
 The split follows one idea: **the further from the screen, the purer the code.** `contract/`
 and `domain/` know nothing about React, so the numbers can be tested on their own. Components
@@ -195,6 +196,26 @@ CSS variables. That makes it a design system, not ad-hoc CSS. I weighed a full c
 One set of schemas covers the dataset, the chat stream events, the API responses and the alert
 form. Types are inferred from the schemas, so there's no `any` and nothing is typed twice, and
 the data is checked at runtime where it enters the app.
+
+### Every number is computed from the fact table
+
+`data.json` has a fact table (one row per market, product and month) and, next to it,
+precomputed KPIs per market for the latest month. They don't fully agree: revenue matches to
+the dollar and growth exactly, but forecast attainment is off by up to 1.1 points (India: 104.2%
+from the rows, 103.1% precomputed). I compute revenue, growth, attainment and month-on-month
+change from the rows, for every level and every month. The precomputed block only exists for
+markets at the latest month, so using it would mean two sources of truth for the same metric on
+the same screen. From it I keep only what the rows can't give: market share (external data),
+status and the anomaly notes (business judgements). Tests pin the results to values computed
+separately from the raw rows: May 2026 portfolio revenue $22,850,419, Germany at −31.0% year on
+year in March 2026.
+
+### A bad link degrades instead of breaking
+
+Every URL param is validated, and an invalid one falls back to its default (`mode=boss` becomes
+the executive view). Ids are then checked against the dataset, and an unknown one is dropped, so
+`?region=eu&market=atlantis` opens Europe. Someone clicking an old or hand-edited link gets the
+closest valid view, not an error page.
 
 ### State: URL for the view, TanStack Query for the server, local state for the rest
 
