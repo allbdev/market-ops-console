@@ -148,8 +148,9 @@ Working with the real numbers changed some choices:
 - **The map has a Europe inset.** Europe holds 6 of the 13 markets and is tiny on a world map.
 - **Answers get checked against the data.** The canned answers don't always match the dataset:
   the "at risk" answer names 3 markets while the data flags 6, and the summary calls Spain "close
-  to plan" while the data has it off track. So under each answer there will be a "Check against
-  the data" note that compares the claim with the real numbers _(planned, not built yet)_. That's my addition, not something the
+  to plan" while the data has it off track, and it names the United States the largest market
+  while China is larger. So under each answer there's a "Check against the data" note that
+  compares those claims with the real numbers. That's my addition, not something the
   assignment asks for, and it's the kind of thing I'd want as a user who has to act on the answer.
 
 The first automated accessibility run changed one colour: the "at risk" amber from the canvas

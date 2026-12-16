@@ -4,10 +4,12 @@
  *
  * The answer text sits in the "voice" container (dashed violet, serif, labelled "AI
  * generated"); the numbers it cites sit underneath in the "ledger" card, so AI text and
- * authoritative data are never mixed. Text is rendered as plain text, never as HTML.
+ * authoritative data are never mixed. When the app finds a claim the data contradicts, a
+ * "Check against the data" note follows. Text is rendered as plain text, never as HTML.
  */
 import type { ReactNode } from 'react'
 import type { Dataset } from '#/contract/dataset'
+import { checkAnswerAgainstData } from '#/domain/answer-checks'
 import { resolveCitation } from '#/domain/citations'
 import type { ResolvedCitation } from '#/domain/citations'
 import type { SupportedLocale } from '#/domain/format'
@@ -17,6 +19,7 @@ import { AnswerStatusBadge } from './answer-status-badge'
 import type { AnswerStatusBadgeVariant } from './answer-status-badge'
 import type { Answer } from './chat-reducer'
 import { CitationChip } from './citation-chip'
+import { DataCheckNote } from './data-check-note'
 import { ErrorState } from './error-state'
 import { SparkIcon } from './icons'
 import { SourceDataCard } from './source-data-card'
@@ -149,6 +152,11 @@ export function AssistantAnswer({
     answer.status === 'done' && !abstained
       ? answer.citations.map((citation) => resolveCitation(dataset, citation))
       : []
+  // Status flags are the dataset's latest judgement, so claims are checked at the latest period.
+  const conflicts =
+    answer.status === 'done' && !abstained
+      ? checkAnswerAgainstData(answer.text, dataset, dataset.meta.latestPeriod)
+      : []
   const lowConfidence =
     answer.status === 'done' && (answer.kind === 'low_confidence' || answer.confidence === 'low')
 
@@ -195,6 +203,7 @@ export function AssistantAnswer({
       {citations.length > 0 ? (
         <SourceDataCard citations={citations} dataset={dataset} locale={locale} />
       ) : null}
+      <DataCheckNote conflicts={conflicts} />
     </div>
   )
 }

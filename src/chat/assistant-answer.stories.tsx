@@ -86,6 +86,24 @@ export const Abstain = meta.story({
   },
 })
 
+/** The at-risk answer names 3 markets; the data flags 6, so the app adds a note. */
+export const ContradictedByData = meta.story({
+  args: {
+    answer: {
+      status: 'done',
+      text: fixture('at-risk').text,
+      kind: 'normal',
+      confidence: 'high',
+      citations: fixture('at-risk').citations,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('complementary', { name: 'Check against the data' })).toHaveTextContent(
+      'the dataset flags 6',
+    )
+  },
+})
+
 export const UnresolvedCitation = meta.story({
   args: {
     answer: {

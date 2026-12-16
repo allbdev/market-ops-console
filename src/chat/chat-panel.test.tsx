@@ -145,6 +145,27 @@ describe('ChatPanel', () => {
     expect(screen.queryByRole('region', { name: 'Source data for this answer' })).not.toBeInTheDocument()
   })
 
+  it('flags a claim the data contradicts under the answer', async () => {
+    const { scripted, user } = renderPanel()
+    await ask(user, 'Which markets are at risk?')
+    await emit(scripted, ...tokensFor('Three markets stand out as at risk.'), {
+      type: 'done',
+      kind: 'normal',
+      confidence: 'high',
+      citations: [{ marketId: 'de' }],
+    })
+
+    const note = screen.getByRole('complementary', { name: 'Check against the data' })
+    expect(note).toHaveTextContent('The answer names 3 markets, but the dataset flags 6')
+  })
+
+  it('shows no data-check note when nothing conflicts', async () => {
+    const { scripted, user } = renderPanel()
+    await ask(user, 'Why did Germany dip?')
+    await emit(scripted, ...tokensFor('Germany fell.'), GERMANY_DONE)
+    expect(screen.queryByRole('complementary', { name: 'Check against the data' })).not.toBeInTheDocument()
+  })
+
   it('explains a low-confidence answer', async () => {
     const { scripted, user } = renderPanel()
     await ask(user, 'What is driving the forecast miss?')
