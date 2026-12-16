@@ -12,9 +12,7 @@
  *   data: {"type":"error","message":"..."}
  */
 import { z } from 'zod'
-
-/** A `YYYY-MM` period string, e.g. `2026-03`. */
-export const PeriodSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expected a YYYY-MM period')
+import { PeriodSchema } from './period'
 
 /**
  * A pointer from an answer back to the data it used. Every field is optional because a
