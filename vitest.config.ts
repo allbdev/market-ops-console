@@ -29,6 +29,8 @@ export default defineConfig({
       {
         extends: true,
         plugins: [tailwindcss(), storybookTest({ configDir: path.join(import.meta.dirname, '.storybook') })],
+        // The story tests need MSW's service worker too; the app's own build never serves it.
+        publicDir: '.storybook/public',
         test: {
           name: 'storybook',
           browser: {
