@@ -1,0 +1,55 @@
+/**
+ * Stories for the choropleth: each metric, a drilled-in region (its markets outlined), a
+ * period in the past, and the table alternative.
+ */
+import { expect, fn } from 'storybook/test'
+import preview from '../../.storybook/preview'
+import { dataset } from '#/test/dataset'
+import { hrefForScope } from '#/test/drill-href'
+import { MarketMap } from './market-map'
+
+const meta = preview.meta({
+  component: MarketMap,
+  args: {
+    dataset,
+    scope: { level: 'portfolio' },
+    period: '2026-05',
+    metric: 'attainment',
+    locale: 'en-US',
+    actions: { hrefForScope, drillTo: fn(), selectPeriod: fn() },
+    onMetricChange: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[780px]">
+        <Story />
+      </div>
+    ),
+  ],
+})
+
+export const Attainment = meta.story({
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('link', { name: /^Germany, forecast attainment/ }))
+    await expect(args.actions.drillTo).toHaveBeenCalledWith({ level: 'market', marketId: 'de' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Share' }))
+    await expect(args.onMetricChange).toHaveBeenCalledWith('share')
+  },
+})
+
+export const Growth = meta.story({ args: { metric: 'growth' } })
+
+export const Share = meta.story({ args: { metric: 'share' } })
+
+export const RegionInView = meta.story({ args: { scope: { level: 'region', regionId: 'eu' } } })
+
+export const GermanyInMarch = meta.story({
+  args: { scope: { level: 'market', marketId: 'de' }, period: '2026-03', metric: 'growth' },
+})
+
+export const AsTable = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'View as table' }))
+    await expect(canvas.getAllByRole('row')).toHaveLength(14)
+  },
+})
