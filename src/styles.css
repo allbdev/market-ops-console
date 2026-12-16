@@ -207,6 +207,18 @@
   }
 }
 
+/* The blinking caret at the end of a streaming answer. Stops blinking under reduced motion
+   (the global reduced-motion rule above shortens every animation to a single frame). */
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@utility animate-caret {
+  animation: caret-blink 1s step-end infinite;
+}
+
 /* Tabular figures, so numbers in columns line up. Use on every number in the ledger. */
 @utility tabular {
   font-variant-numeric: tabular-nums;
