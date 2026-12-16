@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { PeriodSchema } from '#/contract/period'
 import type { Period } from '#/contract/period'
 import type { Dataset } from '#/contract/dataset'
+import { MAX_COMPARED } from '#/domain/compare'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '#/domain/format'
 import { PORTFOLIO } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
@@ -24,9 +25,6 @@ export type DashboardMode = z.infer<typeof DashboardModeSchema>
 export const MapMetricSchema = z.enum(['attainment', 'growth', 'share'])
 export type MapMetric = z.infer<typeof MapMetricSchema>
 
-/** The radar compares at most this many markets or regions; more becomes unreadable. */
-export const MAX_COMPARED = 4
-
 export const ViewSearchSchema = z.object({
   region: z.string().optional().catch(undefined),
   market: z.string().optional().catch(undefined),
@@ -34,6 +32,7 @@ export const ViewSearchSchema = z.object({
   /** Missing means the latest period in the dataset. */
   period: PeriodSchema.optional().catch(undefined),
   mode: DashboardModeSchema.default('executive').catch('executive'),
+  /** Market ids for the radar (analyst view). Empty means the default comparison. */
   compare: z.array(z.string()).max(MAX_COMPARED).default([]).catch([]),
   mapMetric: MapMetricSchema.default('attainment').catch('attainment'),
   locale: z.enum(SUPPORTED_LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),

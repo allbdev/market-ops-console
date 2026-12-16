@@ -123,7 +123,8 @@ export function latestAnomalyBy(market: Market, period: Period): Anomaly | null 
   )
 }
 
-const STATUS_SEVERITY: Record<MarketStatus, number> = { off_track: 0, at_risk: 1, on_track: 2 }
+/** Worst first: how status sorts in lists and tables. */
+export const STATUS_SEVERITY: Record<MarketStatus, number> = { off_track: 0, at_risk: 1, on_track: 2 }
 
 /** A market that is off track or at risk, with what the UI needs to say why. */
 export interface MarketNeedingAttention {
