@@ -10,6 +10,14 @@ import { afterEach } from 'vitest'
 // jsdom doesn't implement layout, so scrolling is a no-op there. Real browsers have it.
 Element.prototype.scrollIntoView = () => {}
 
+// Radix measures the hidden input behind a checkbox or radio inside a <form>. jsdom has no
+// ResizeObserver, and there is no layout to observe, so a stub that never fires is enough.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 afterEach(() => {
   cleanup()
 })
