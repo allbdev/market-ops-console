@@ -30,7 +30,7 @@ export const MissingFields = meta.story({
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.clear(canvas.getByRole('spinbutton', { name: 'Threshold (%)' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Create rule' }))
-    const summary = await canvas.findByRole('alert', { name: 'Fix 2 problems to save the rule' })
+    const summary = await canvas.findByRole('group', { name: 'Fix 2 problems to save the rule' })
     await waitFor(() => expect(summary).toHaveFocus())
     await expect(args.onCreate).not.toHaveBeenCalled()
   },

@@ -29,7 +29,7 @@ describe('AlertRuleForm', () => {
     await user.clear(screen.getByRole('spinbutton', { name: 'Threshold (%)' }))
     await user.click(submitButton())
 
-    const summary = await screen.findByRole('alert', { name: 'Fix 2 problems to save the rule' })
+    const summary = await screen.findByRole('group', { name: 'Fix 2 problems to save the rule' })
     await waitFor(() => expect(summary).toHaveFocus())
     expect(within(summary).getByRole('link', { name: 'Give the rule a name' })).toBeInTheDocument()
     expect(within(summary).getByRole('link', { name: 'Enter a number' })).toBeInTheDocument()

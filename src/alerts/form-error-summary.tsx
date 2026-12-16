@@ -4,6 +4,10 @@
  *
  * The form moves focus to this box when a submit fails, so a screen-reader user hears how many
  * problems there are before hunting for them, and a sighted user sees them all at once.
+ *
+ * It is a labelled group, not `role="alert"`. Focus already makes the screen reader read it; as
+ * an alert it was also announced when it appeared and again on every update, so VoiceOver read
+ * it three times.
  */
 import { CircleAlert } from 'lucide-react'
 import type { MouseEvent, Ref } from 'react'
@@ -32,7 +36,7 @@ export function FormErrorSummary({ problems, ref }: FormErrorSummaryProps) {
     <div
       ref={ref}
       tabIndex={-1}
-      role="alert"
+      role="group"
       aria-labelledby="form-error-summary-heading"
       className="rounded-lg border border-status-off bg-status-off-soft p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >

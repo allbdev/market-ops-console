@@ -41,7 +41,7 @@ for (const { name, path } of PAGES) {
 test('the alert form with its errors showing has no violations', async ({ page }) => {
   await page.goto('/alerts')
   await page.getByRole('button', { name: 'Create rule' }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'to save the rule' })).toBeVisible()
+  await expect(page.getByRole('group', { name: /to save the rule$/ })).toBeVisible()
   await expectNoViolations(page)
 })
 

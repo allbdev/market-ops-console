@@ -24,7 +24,10 @@ describe('FormErrorSummary', () => {
         <input id="threshold" aria-label="Threshold" />
       </>,
     )
-    expect(screen.getByRole('alert', { name: 'Fix 2 problems to save the rule' })).toBeInTheDocument()
+    // A labelled group, not a live alert: the form focuses it, and focus alone reads it once.
+    // As an alert it was announced on appearing, on focus and on every update (three times).
+    expect(screen.getByRole('group', { name: 'Fix 2 problems to save the rule' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Enter a number' }))
     expect(screen.getByRole('textbox', { name: 'Threshold' })).toHaveFocus()
   })

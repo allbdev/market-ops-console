@@ -112,7 +112,7 @@ test('an empty submit moves focus to the error summary, whose links reach the fi
   await tabTo(page, 'Create rule')
   await page.keyboard.press('Enter')
 
-  const summary = page.getByRole('alert').filter({ hasText: 'to save the rule' })
+  const summary = page.getByRole('group', { name: /to save the rule$/ })
   await expect(summary).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(summary.getByRole('link', { name: 'Give the rule a name' })).toBeFocused()
