@@ -3,7 +3,7 @@
  * transport in place of the network. Covers every state from the design: streaming, done,
  * stopped, abstain, low confidence and error with retry, plus citation clicks and Esc.
  */
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ChatEvent } from '#/contract/chat'
@@ -108,7 +108,9 @@ describe('ChatPanel', () => {
     expect(liveRegion).toHaveTextContent('')
 
     await emit(scripted, GERMANY_DONE)
-    expect(liveRegion).toHaveTextContent('Answer complete. High confidence. Germany fell.')
+    await waitFor(() =>
+      expect(liveRegion).toHaveTextContent('Answer complete. High confidence. Germany fell.'),
+    )
   })
 
   it('drills into a citation when its chip is clicked', async () => {

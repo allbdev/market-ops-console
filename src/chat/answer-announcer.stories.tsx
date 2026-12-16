@@ -2,7 +2,7 @@
  * Stories for AnswerAnnouncer. The region is visually hidden by design, so each story checks
  * what a screen reader would hear instead of showing it.
  */
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import preview from '../../.storybook/preview'
 import { AnswerAnnouncer } from './answer-announcer'
 
@@ -24,8 +24,11 @@ export const AnswerComplete = meta.story({
     },
   },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[aria-live="polite"]')).toHaveTextContent(
-      'Answer complete. High confidence. Germany fell.',
+    // The message is released a moment after the answer ends, as a change of its own.
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        'Answer complete. High confidence. Germany fell.',
+      ),
     )
   },
 })

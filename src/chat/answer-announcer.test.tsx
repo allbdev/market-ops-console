@@ -1,7 +1,7 @@
 /** Tests for AnswerAnnouncer and announcementFor: what the live region says, and when. */
-import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import { AnswerAnnouncer, announcementFor } from './answer-announcer'
+import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ANNOUNCE_DELAY_MS, AnswerAnnouncer, announcementFor } from './answer-announcer'
 import type { ChatTurn } from './chat-reducer'
 
 const turn = (answer: ChatTurn['answer']): ChatTurn => ({ id: 'one', question: 'Q', answer })
@@ -35,10 +35,31 @@ describe('announcementFor', () => {
 })
 
 describe('AnswerAnnouncer', () => {
-  it('is a polite, visually hidden live region', () => {
-    const { container } = render(<AnswerAnnouncer latestTurn={turn({ status: 'stopped', text: 'x' })} />)
-    const region = container.querySelector('[aria-live="polite"]')
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is a polite, atomic, visually hidden status region', () => {
+    render(<AnswerAnnouncer latestTurn={undefined} />)
+    const region = screen.getByRole('status')
+    expect(region).toHaveAttribute('aria-live', 'polite')
+    expect(region).toHaveAttribute('aria-atomic', 'true')
     expect(region).toHaveClass('sr-only')
-    expect(region).toHaveTextContent('Answer stopped.')
+  })
+
+  it('sets the message a moment after the answer ends, as a change of its own', () => {
+    // Filled in the same render that rewrote the finished answer, the message was not spoken by
+    // VoiceOver. Empty first, then the text after a short delay, is the pattern that is.
+    const { rerender } = render(<AnswerAnnouncer latestTurn={turn({ status: 'streaming', text: 'x' })} />)
+    rerender(<AnswerAnnouncer latestTurn={turn({ status: 'stopped', text: 'x' })} />)
+    expect(screen.getByRole('status')).toHaveTextContent('')
+
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Answer stopped. The partial answer is kept.')
   })
 })
