@@ -24,9 +24,9 @@ export function Toaster() {
           title: 'font-semibold',
           description: 'text-ink-secondary',
           actionButton:
-            'ml-auto shrink-0 rounded-md bg-action px-3 py-1.5 text-xs font-semibold text-white hover:bg-action-hover focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'ml-auto shrink-0 rounded-md bg-action px-3 py-1.5 text-xs font-semibold text-white hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-ring',
           closeButton:
-            'rounded-full border border-line bg-surface text-ink-secondary hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'rounded-full border border-line bg-surface text-ink-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-ring',
         },
       }}
     />

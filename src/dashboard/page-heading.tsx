@@ -1,6 +1,7 @@
 /**
  * PageHeading: the scope's name as the page's h1, a line on what the scope contains and which
- * month is shown, and a chip with the date the source data was refreshed.
+ * month is shown, and a chip with the date the source data was refreshed. It also holds the
+ * live region that announces view changes, since the h1 is what changes.
  */
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
@@ -10,6 +11,7 @@ import { marketsInScope } from '#/domain/insights'
 import { scopeName } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
 import { Badge } from '#/ui/badge'
+import { ViewAnnouncer } from './view-announcer'
 
 export interface PageHeadingProps {
   dataset: Dataset
@@ -55,6 +57,7 @@ export function PageHeading({ dataset, scope, period, locale }: PageHeadingProps
           {describeScope(dataset, scope)} Showing {formatPeriod(period, locale, 'long')}
           {period === dataset.meta.latestPeriod ? ', the latest month.' : '.'}
         </p>
+        <ViewAnnouncer view={`${scopeName(dataset, scope)}, ${formatPeriod(period, locale, 'long')}`} />
       </div>
       <Badge className="gap-2 bg-surface px-3 py-1">
         <svg

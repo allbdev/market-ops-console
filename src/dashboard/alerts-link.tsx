@@ -22,7 +22,7 @@ export function AlertsLink({ flaggedMarketCount }: AlertsLinkProps) {
     <Link
       to="/alerts"
       search={(previous) => previous}
-      className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-secondary outline-none hover:bg-surface-subtle hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-secondary outline-none hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Bell aria-hidden="true" className="size-4" />
       Alerts <Badge variant={flaggedMarketCount > 0 ? 'caution' : 'quiet'}>{flaggedMarketCount}</Badge>{' '}

@@ -81,11 +81,6 @@ export function AlertRuleForm({
   footer,
 }: AlertRuleFormProps) {
   const summaryRef = useRef<HTMLDivElement>(null)
-  // Counts failed submits; each one moves focus to the summary once it has rendered.
-  const [failedSubmits, setFailedSubmits] = useState(0)
-  useEffect(() => {
-    if (failedSubmits > 0) summaryRef.current?.focus()
-  }, [failedSubmits])
   const form = useForm<AlertRuleDraft>({
     resolver: zodResolver(alertRuleDraftSchema(existingNames)),
     defaultValues: DEFAULT_DRAFT,
@@ -95,6 +90,14 @@ export function AlertRuleForm({
   const { errors, submitCount } = form.formState
   const metric = useWatch({ control: form.control, name: 'metric' })
   const problems = submitCount > 0 ? formProblems(errors, dataset) : []
+
+  // Each failed submit asks for the summary to take focus. React Hook Form bumps `submitCount`
+  // (which is what makes the summary appear) only after `onInvalid` has run, so the effect also
+  // reruns on `submitCount`: focusing on the failure alone fired before the summary existed.
+  const [failedSubmits, setFailedSubmits] = useState(0)
+  useEffect(() => {
+    if (failedSubmits > 0) summaryRef.current?.focus()
+  }, [failedSubmits, submitCount])
 
   const submit = form.handleSubmit(
     (draft) => {

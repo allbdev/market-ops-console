@@ -21,7 +21,7 @@ export function AnswerText({ text, streaming, truncated }: AnswerTextProps) {
         <span
           aria-hidden="true"
           data-testid="streaming-caret"
-          className="ml-0.5 inline-block h-[1em] w-0.5 animate-caret bg-ai align-text-bottom"
+          className="ml-0.5 inline-block h-[1em] w-0.5 animate-caret bg-ai motion-reduce:animate-none align-text-bottom"
         />
       ) : null}
     </p>

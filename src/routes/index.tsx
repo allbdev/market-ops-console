@@ -13,6 +13,7 @@
  * back to the top, and Back restores where it was (see `scrollToTopSelectors` in `router.tsx`).
  */
 import { createFileRoute, stripSearchParams, useRouter } from '@tanstack/react-router'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 import { ChatPanel } from '#/chat/chat-panel'
 import type { Period } from '#/contract/period'
 import { AppHeader } from '#/dashboard/app-header'
@@ -36,6 +37,9 @@ import {
 import type { ViewSearch } from '#/state/view-state'
 import { ErrorBoundary } from '#/ui/error-boundary'
 import { SectionCrashed } from '#/ui/section-crashed'
+import { PageLoadFailed } from '#/ui/page-load-failed'
+import { Skeleton } from '#/ui/skeleton'
+import { SkipLink } from '#/ui/skip-link'
 
 export const Route = createFileRoute('/')({
   validateSearch: ViewSearchSchema,
@@ -46,6 +50,10 @@ export const Route = createFileRoute('/')({
       context.queryClient.ensureQueryData(datasetQueryOptions),
       context.queryClient.ensureQueryData(alertRulesQueryOptions),
     ]),
+  // Shown when the loader fails (the dataset or the rules didn't load). Retrying reruns it.
+  errorComponent: DashboardLoadFailed,
+  // Only on a client-side visit whose data isn't cached yet; the first visit is server-rendered.
+  pendingComponent: () => <Skeleton label="Loading the dashboard" className="m-6 h-[70vh]" />,
   component: ConsolePage,
 })
 
@@ -84,6 +92,7 @@ function ConsolePage() {
 
   return (
     <div className="flex min-h-screen flex-col lg:h-screen">
+      <SkipLink targetId="dashboard" />
       <AppHeader
         dataset={dataset}
         scope={scope}
@@ -103,7 +112,8 @@ function ConsolePage() {
         <main
           id="dashboard"
           data-scroll-restoration-id="dashboard"
-          className="relative min-w-0 flex-1 overflow-y-auto px-6 py-6"
+          tabIndex={-1}
+          className="relative min-w-0 flex-1 overflow-y-auto px-6 py-6 outline-none"
         >
           <Dashboard
             dataset={dataset}
@@ -121,7 +131,10 @@ function ConsolePage() {
         </main>
 
         <div className="relative flex min-h-[640px] flex-col border-t border-line lg:min-h-0 lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l">
-          <ErrorBoundary fallback={({ reset }) => <SectionCrashed name="assistant" onRetry={reset} />}>
+          <ErrorBoundary
+            section="assistant"
+            fallback={({ reset }) => <SectionCrashed name="assistant" onRetry={reset} />}
+          >
             <ChatPanel
               dataset={dataset}
               locale={locale}
@@ -132,5 +145,19 @@ function ConsolePage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** The route's error state: its data didn't load. Try again reruns the loader. */
+function DashboardLoadFailed({ reset }: ErrorComponentProps) {
+  const router = useRouter()
+  return (
+    <PageLoadFailed
+      what="the market data"
+      onRetry={() => {
+        reset()
+        void router.invalidate()
+      }}
+    />
   )
 }

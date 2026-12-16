@@ -23,7 +23,7 @@ export function NativeSelect({ label, className, ...props }: NativeSelectProps) 
         <select
           data-slot="native-select"
           className={cn(
-            'h-9 appearance-none rounded-lg border border-line-strong bg-surface py-0 pr-8 pl-2.5 text-[13px] text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
+            'h-9 appearance-none rounded-lg border border-control-border bg-surface py-0 pr-8 pl-2.5 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
             className,
           )}
           {...props}

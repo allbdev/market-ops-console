@@ -62,6 +62,10 @@ pnpm verify                           # every check the pre-push hook and CI run
 The assistant is a mock. Ask it about Germany, at-risk markets, the portfolio, or next year to
 see the different answer types; "force error" makes it fail on purpose.
 
+Error tracking is off by default. To send errors to Sentry, copy `.env.example` to `.env` and set
+`VITE_SENTRY_DSN` (or set it in the Vercel project) before building. Without it, caught errors
+go to the browser console and nothing extra is downloaded.
+
 ## Tech stack
 
 | Area                    | Choice                                                                              |
@@ -95,6 +99,7 @@ src/
     api/alerts.ts        GET/PUT: alert rules, kept in memory (can be forced to fail)
   contract/              Zod schemas and the types inferred from them
   server/                Server-only logic behind the API routes (the mock assistant)
+  observability/         Error reporting (Sentry, when configured) and Web Vitals
   domain/                Pure functions, no React and no I/O: aggregation, KPIs,
                          scope insights, number/date formatting, citation resolution,
                          checking answers against the data
@@ -198,6 +203,11 @@ own stories with the a11y addon. It's the most honest way to show the component 
 the design tokens, and it puts every awkward state of the trust surfaces (high, medium and low
 confidence, abstain, error, unresolved citation, stopped stream) on one page without having to
 trigger them through the chat. The cost is keeping stories in step with components.
+
+The built Storybook is deployed on its own:
+**[market-ops-storybook-xi.vercel.app](https://market-ops-storybook-xi.vercel.app)**. Each
+story shows a component in one named state. Interactions (typing, clicking, choosing) are
+separate stories, so a story called "Empty" or "Off" really shows that state.
 
 ### Styling: Tailwind and shadcn/ui, with tokens as CSS variables
 
@@ -349,6 +359,57 @@ that's acceptable, and a real product would put them in a database.
 
 The assignment is explicit that the AI is meant to be faked. Alert rules are kept in memory, and
 a switch forces a save to fail so the rollback can be seen working.
+
+### Errors, Web Vitals and bundle size
+
+Every error the app catches and handles (a crashed chart or section, a failed or cut-off chat
+answer, a failed alert save) goes through one function, `reportError`, tagged with where it
+happened (`section`, `feature: chat`, `feature: alerts`). With a Sentry DSN configured, that is
+Sentry; without one, the console. The Sentry SDK is loaded on demand and only when a DSN is set,
+and it reports errors only: no tracing or session replay, which would add weight and collect
+more than a demo needs.
+
+Core Web Vitals (LCP, INP, CLS, FCP, TTFB) are measured with the `web-vitals` library and sent
+to `POST /api/vitals`, which validates them with a Zod contract and logs one line each (visible
+in the Vercel function logs). A real product would forward them to its monitoring.
+
+The map and the two Recharts charts are loaded as separate chunks (`React.lazy`). The server
+still renders them into the HTML, so nothing changes on screen; what changes is that the
+dashboard's own code no longer carries the charting library and the world geometry, so the rest
+of the page becomes interactive without waiting for them. The tables that stand in for the
+charts are not lazy. Client JavaScript from `pnpm build` (raw / gzip):
+
+| Chunk                                    | Before          | After           |
+| ---------------------------------------- | --------------- | --------------- |
+| Shared entry (React, router, Query, Zod) | 518 KB / 159 KB | 519 KB / 159 KB |
+| Dashboard route                          | 589 KB / 169 KB | 92 KB / 28 KB   |
+| Recharts (lazy)                          | in the route    | 320 KB / 93 KB  |
+| Revenue trend chart (lazy)               | in the route    | 96 KB / 25 KB   |
+| Map with world geometry (lazy)           | in the route    | 54 KB / 19 KB   |
+| Comparison radar (lazy)                  | in the route    | 33 KB / 9 KB    |
+
+### Accessibility is tested, not just intended
+
+Three layers check it. Every story runs axe through the Storybook a11y addon, and a violation
+fails the run. A Playwright spec runs axe (WCAG 2.1 AA) on whole pages: both dashboard views, a
+drilled region, market and product, the alerts page with and without errors, and the chat after
+an answer. A keyboard spec drives the important journeys without a mouse: the skip link, the
+heat map's arrow keys, sorting the markets table, writing and saving an alert rule, the error
+summary taking focus, and the toast's Retry.
+
+What the pass changed:
+
+- a "Skip to main content" link;
+- a visible focus outline on map countries;
+- solid focus rings everywhere;
+- form control borders darkened to 3:1, a new `--control-border` token;
+- a spoken "Showing Germany, May 2026" after each drill, Back or period change;
+- per-panel error boundaries, so one broken panel doesn't take down the page;
+- error and loading states for both pages.
+
+Status is never shown by colour alone: it always has a shape and a word. `prefers-reduced-motion`
+turns off the remaining animations. I haven't done a session with a real screen reader yet; the
+checks cover roles, names and live regions.
 
 ### Pushing straight to `main` (an MVP exception)
 

@@ -82,7 +82,10 @@ export function MapCanvas({ dataset, scope, period, metric, alerts, locale, acti
             href={actions.hrefForScope({ level: 'market', marketId })}
             onClick={(event) => handleDrillClick(event, () => actions.drillTo({ level: 'market', marketId }))}
             aria-label={labelFor(marketId)}
-            className="group outline-none"
+            // The darker border alone was too thin to see once the map is scaled down, and
+            // neighbouring countries drew over it; the app's focus outline around the country
+            // is what makes keyboard focus visible here.
+            className="group"
           >
             <path
               d={shape.d}

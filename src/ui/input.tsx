@@ -21,8 +21,8 @@ export function Input({ className, suffix, type = 'text', ...props }: InputProps
       data-slot="input"
       type={type}
       className={cn(
-        'h-9 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2.5 text-[13px] text-ink outline-none',
-        'placeholder:text-ink-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'h-9 w-full min-w-0 rounded-lg border border-control-border bg-surface px-2.5 text-[13px] text-ink outline-none',
+        'placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring',
         'disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-status-off',
         suffix !== undefined && 'pr-8',
         className,

@@ -23,7 +23,11 @@
   --surface: #ffffff; /* cards, panels */
   --surface-subtle: #f9fafb; /* table headers, inputs at rest */
   --line: #e3e6eb; /* card borders, dividers */
-  --line-strong: #d5d9e0; /* control borders */
+  --line-strong: #d5d9e0; /* stronger dividers, outline buttons, dashed frames */
+  /* Edges of form controls (inputs, selects, radios, checkboxes, the switch track). WCAG 1.4.11
+     asks 3:1 for the boundary that identifies a control: 3.4:1 on white, 3.1:1 on --ground.
+     --line-strong (1.4:1) was too faint for that. */
+  --control-border: #858c97;
   --ink: #12161f; /* primary text */
   --ink-secondary: #3f4653; /* secondary text, 8.5:1 on white */
   --ink-muted: #5a6270; /* labels and captions, 6.1:1 on white */
@@ -112,6 +116,7 @@
   --color-surface-subtle: var(--surface-subtle);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-control-border: var(--control-border);
   --color-ink: var(--ink);
   --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);

@@ -23,6 +23,22 @@ describe('PageHeading', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Germany' })).toBeInTheDocument()
     expect(screen.getByText(/Showing March 2026\./)).toBeInTheDocument()
   })
+
+  it('announces the new view to screen readers after a drill', () => {
+    const { rerender } = render(
+      <PageHeading dataset={dataset} scope={{ level: 'portfolio' }} period="2026-05" locale="en-US" />,
+    )
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    rerender(
+      <PageHeading
+        dataset={dataset}
+        scope={{ level: 'market', marketId: 'de' }}
+        period="2026-05"
+        locale="en-US"
+      />,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Showing Germany, May 2026')
+  })
 })
 
 describe('describeScope', () => {

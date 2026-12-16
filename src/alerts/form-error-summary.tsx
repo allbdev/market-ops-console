@@ -34,7 +34,7 @@ export function FormErrorSummary({ problems, ref }: FormErrorSummaryProps) {
       tabIndex={-1}
       role="alert"
       aria-labelledby="form-error-summary-heading"
-      className="rounded-lg border border-status-off bg-status-off-soft p-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="rounded-lg border border-status-off bg-status-off-soft p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <p
         id="form-error-summary-heading"

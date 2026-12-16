@@ -21,6 +21,7 @@ import type { DrillActions } from './drill'
 import { KpiTiles } from './kpi-tiles'
 import { MarketMap } from './market-map'
 import { MarketsTable } from './markets-table'
+import { PanelBoundary } from './panel-boundary'
 import { PageHeading } from './page-heading'
 import { RadarCompare } from './radar-compare'
 import { RevenueTrend } from './revenue-trend'
@@ -59,7 +60,9 @@ export function Dashboard({
   return (
     <div className="flex flex-col gap-5">
       <PageHeading dataset={dataset} scope={scope} period={period} locale={locale} />
-      <KpiTiles dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
+      <PanelBoundary name="headline figures">
+        <KpiTiles dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
+      </PanelBoundary>
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <MarketMap
           dataset={dataset}
@@ -71,15 +74,19 @@ export function Dashboard({
           actions={actions}
           onMetricChange={onMapMetricChange}
         />
-        <RiskList
-          entries={attentionInScope(dataset, scope, period)}
-          alerts={alerts}
-          locale={locale}
-          actions={actions}
-        />
+        <PanelBoundary name="risk list">
+          <RiskList
+            entries={attentionInScope(dataset, scope, period)}
+            alerts={alerts}
+            locale={locale}
+            actions={actions}
+          />
+        </PanelBoundary>
       </div>
       <RevenueTrend dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
-      <BreakdownTable dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
+      <PanelBoundary name="breakdown table">
+        <BreakdownTable dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
+      </PanelBoundary>
       {mode === 'analyst' ? (
         <>
           <RadarCompare
@@ -89,8 +96,24 @@ export function Dashboard({
             locale={locale}
             onCompareChange={onCompareChange}
           />
-          <GrowthHeatmap dataset={dataset} scope={scope} period={period} locale={locale} actions={actions} />
-          <MarketsTable dataset={dataset} period={period} alerts={alerts} locale={locale} actions={actions} />
+          <PanelBoundary name="growth heat map">
+            <GrowthHeatmap
+              dataset={dataset}
+              scope={scope}
+              period={period}
+              locale={locale}
+              actions={actions}
+            />
+          </PanelBoundary>
+          <PanelBoundary name="markets table">
+            <MarketsTable
+              dataset={dataset}
+              period={period}
+              alerts={alerts}
+              locale={locale}
+              actions={actions}
+            />
+          </PanelBoundary>
         </>
       ) : null}
     </div>
