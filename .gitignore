@@ -25,3 +25,10 @@ blob-report/
 *.local
 .DS_Store
 *.log
+
+# Framework and tool caches
+dist-ssr/
+.wrangler/
+.vinxi/
+__unconfig*
+*storybook.log

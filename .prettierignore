@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+src/routeTree.gen.ts
+src/data/
+.output/
+.nitro/
+.tanstack/
+.vercel/
+.private/
+.claude/
+storybook-static/
+playwright-report/
+test-results/
+coverage/
