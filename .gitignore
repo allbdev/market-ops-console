@@ -1,0 +1,27 @@
+# Private notes and plans: never commit
+/.private/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.output/
+.vercel/
+.nitro/
+.tanstack/
+storybook-static/
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Env and local files
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+*.log
