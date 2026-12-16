@@ -32,3 +32,6 @@ dist-ssr/
 .vinxi/
 __unconfig*
 *storybook.log
+
+# Local design-checker cache
+.impeccable/hook.cache.json

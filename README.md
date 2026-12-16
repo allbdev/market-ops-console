@@ -3,6 +3,8 @@
 > **Status: work in progress.** This README grows with the project. Sections marked
 > _(planned)_ describe what is decided but not built yet.
 
+**Live:** https://market-ops-console-pearl.vercel.app (deploys from `main` on every push)
+
 ## What this is
 
 A front-end for a commercial operations team. The team tracks a portfolio of products sold in
