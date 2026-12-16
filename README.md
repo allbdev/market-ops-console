@@ -35,6 +35,16 @@ The data has a story built in, and the UI should make it obvious: Germany is off
 sharp dip in March 2026, Italy and Brazil are at risk, and China, Japan and the United States are
 on or ahead of plan.
 
+## Design
+
+I designed every screen before writing code:
+**[design canvas](https://claude.ai/artifact/3mmZMErBP2LkhfKdqNisRd#page-dcb81aee8d83)**.
+
+It has the Executive overview, the Analyst deep-dive (drilled into Germany, March 2026), every
+state of the assistant, the alert form, the accessible alternatives and keyboard behaviour, the
+design tokens, and the map component. The numbers on it are the real ones from `data.json`, and
+the map uses the same world-atlas shapes the code uses.
+
 ## Tech stack
 
 | Area | Choice |
@@ -89,6 +99,35 @@ read state and render; they don't calculate business rules.
 ## Decisions so far
 
 Each entry: what I picked, what I weighed against it, and why.
+
+### Design first, on a canvas
+
+The assignment grades taste and how trustworthy the AI feels, so I settled the look, the line
+between AI text and real data, and every chat state before writing code. That way the code
+translates a design instead of guessing at one. I weighed starting straight from shadcn defaults
+(faster to begin, but the look gets decided by accident) and Figma (slower for me). The cost was
+about an hour before the first line of code. Mobile layouts, a dark theme and the live mode aren't
+designed yet.
+
+The look is **"Ledger and voice"**: two registers that never mix.
+
+- **Ledger:** the authoritative data, in Inter with tabular figures, on white.
+- **Voice:** anything the AI wrote, in a serif (Newsreader), inside a dashed, violet-tinted box
+  labelled "AI generated". Violet is used for AI and nothing else.
+- Status is always a shape, a word and a colour, so it never depends on colour alone. Colour
+  scales run blue to orange, never red to green, and text contrast is checked against WCAG AA.
+
+Working with the real numbers changed some choices:
+
+- **The heat map shows year-on-year growth, not forecast attainment.** Attainment barely moves
+  month to month, because the forecast moved with the actuals. The Germany March 2026 dip only
+  shows up as growth (−31%).
+- **The map has a Europe inset.** Europe holds 6 of the 13 markets and is tiny on a world map.
+- **Answers get checked against the data.** The canned answers don't always match the dataset:
+  the "at risk" answer names 3 markets while the data flags 6, and the summary calls Spain "close
+  to plan" while the data has it off track. So under each answer there's a "Check against the
+  data" note that compares the claim with the real numbers. That's my addition, not something the
+  assignment asks for, and it's the kind of thing I'd want as a user who has to act on the answer.
 
 ### Framework: TanStack Start over Next.js
 
