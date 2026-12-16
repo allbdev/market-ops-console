@@ -69,8 +69,11 @@ export function ChatPanel({ dataset, locale, contextLabel, onSelectCitation, tra
   }, [streaming, stop])
 
   // Keep the newest text in view while it streams. `block: 'nearest'` avoids jumping the page.
+  // Nothing to follow before the first question; scrolling then would, on a phone where the
+  // panel sits below the dashboard, jump the page straight past the dashboard on load.
   const latestText = turns.at(-1)?.answer.text
   useEffect(() => {
+    if (turns.length === 0) return
     conversationEndRef.current?.scrollIntoView({ block: 'nearest' })
   }, [turns.length, latestText])
 

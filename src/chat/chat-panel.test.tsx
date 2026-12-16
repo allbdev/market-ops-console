@@ -52,6 +52,15 @@ const GERMANY_DONE: ChatEvent = {
 }
 
 describe('ChatPanel', () => {
+  // On a phone the panel sits below the dashboard, so scrolling it into view on load would
+  // jump the whole page past the dashboard.
+  it('does not scroll the page when it first renders', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    renderPanel()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    scrollIntoView.mockRestore()
+  })
+
   it('sends a suggested question', async () => {
     const { scripted, user } = renderPanel()
     await user.click(screen.getByRole('button', { name: SUGGESTED_QUESTIONS[0] }))
