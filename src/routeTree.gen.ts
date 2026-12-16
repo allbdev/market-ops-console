@@ -14,6 +14,7 @@ import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as ApiAlertsRouteImport } from './routes/api/alerts'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiDataRouteImport } from './routes/api/data'
+import { Route as ApiVitalsRouteImport } from './routes/api/vitals'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const ApiDataRoute = ApiDataRouteImport.update({
   path: '/api/data',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVitalsRoute = ApiVitalsRouteImport.update({
+  id: '/api/vitals',
+  path: '/api/vitals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/api/alerts': typeof ApiAlertsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/data': typeof ApiDataRoute
+  '/api/vitals': typeof ApiVitalsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/api/alerts': typeof ApiAlertsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/data': typeof ApiDataRoute
+  '/api/vitals': typeof ApiVitalsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,23 @@ export interface FileRoutesById {
   '/api/alerts': typeof ApiAlertsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/data': typeof ApiDataRoute
+  '/api/vitals': typeof ApiVitalsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/alerts' | '/api/alerts' | '/api/chat' | '/api/data'
+  fullPaths:
+    '/' | '/alerts' | '/api/alerts' | '/api/chat' | '/api/data' | '/api/vitals'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/alerts' | '/api/alerts' | '/api/chat' | '/api/data'
-  id: '__root__' | '/' | '/alerts' | '/api/alerts' | '/api/chat' | '/api/data'
+  to:
+    '/' | '/alerts' | '/api/alerts' | '/api/chat' | '/api/data' | '/api/vitals'
+  id:
+    | '__root__'
+    | '/'
+    | '/alerts'
+    | '/api/alerts'
+    | '/api/chat'
+    | '/api/data'
+    | '/api/vitals'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +95,7 @@ export interface RootRouteChildren {
   ApiAlertsRoute: typeof ApiAlertsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiDataRoute: typeof ApiDataRoute
+  ApiVitalsRoute: typeof ApiVitalsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +135,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDataRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/vitals': {
+      id: '/api/vitals'
+      path: '/api/vitals'
+      fullPath: '/api/vitals'
+      preLoaderRoute: typeof ApiVitalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +151,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAlertsRoute: ApiAlertsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiDataRoute: ApiDataRoute,
+  ApiVitalsRoute: ApiVitalsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

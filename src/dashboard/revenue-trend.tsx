@@ -7,6 +7,7 @@
  * Anomalies get a diamond on the chart and a dated note under it, so they are never shown by
  * colour or shape alone.
  */
+import { lazy, Suspense } from 'react'
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
 import { formatMoney, formatPeriod } from '#/domain/format'
@@ -17,11 +18,16 @@ import type { TrendPoint } from '#/domain/kpis'
 import { scopeName } from '#/domain/scope'
 import type { Scope } from '#/domain/scope'
 import { ChartFrame } from '#/ui/chart-frame'
+import { Skeleton } from '#/ui/skeleton'
 import { AnomalyDiamond } from './anomaly-diamond'
 import type { DrillActions } from './drill'
-import { TrendChart } from './trend-chart'
 import { TrendLegend } from './trend-legend'
 import { TrendTable } from './trend-table'
+
+// Loaded as its own chunk, so the first paint doesn't wait for the charting library. The server
+// still renders it into the HTML; the skeleton only shows on a client-side visit that gets here
+// before the chunk has loaded.
+const TrendChart = lazy(() => import('./trend-chart').then((module) => ({ default: module.TrendChart })))
 
 export interface RevenueTrendProps {
   dataset: Dataset
@@ -68,15 +74,17 @@ export function RevenueTrend({ dataset, scope, period, locale, actions }: Revenu
         </>
       }
     >
-      <TrendChart
-        trend={trend}
-        period={period}
-        locale={locale}
-        currency={currency}
-        anomalyPeriods={new Set(anomalies.map(({ anomaly }) => anomaly.period))}
-        summary={trendSummary(trend, scopeName(dataset, scope), locale, currency)}
-        onSelectPeriod={actions.selectPeriod}
-      />
+      <Suspense fallback={<Skeleton label="Loading the revenue chart" className="h-60" />}>
+        <TrendChart
+          trend={trend}
+          period={period}
+          locale={locale}
+          currency={currency}
+          anomalyPeriods={new Set(anomalies.map(({ anomaly }) => anomaly.period))}
+          summary={trendSummary(trend, scopeName(dataset, scope), locale, currency)}
+          onSelectPeriod={actions.selectPeriod}
+        />
+      </Suspense>
     </ChartFrame>
   )
 }

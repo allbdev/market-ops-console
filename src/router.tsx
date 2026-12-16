@@ -6,8 +6,11 @@ import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { routeTree } from './routeTree.gen'
 import { getContext } from './integrations/tanstack-query/root-provider'
+import { startObservability } from './observability/start'
 
 export function getRouter() {
+  // Browser only (it returns at once on the server): error tracking and Web Vitals, loaded on demand.
+  startObservability()
   const context = getContext()
 
   const router = createTanStackRouter({

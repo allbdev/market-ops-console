@@ -5,6 +5,7 @@
  * A layout component. The drawing is `MapCanvas` (with its `MapLegend`), the switch is
  * `MapMetricToggle`, and the table is `MarketMapTable`.
  */
+import { lazy, Suspense } from 'react'
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
 import type { MarketAlert } from '#/domain/alerts'
@@ -12,11 +13,16 @@ import type { SupportedLocale } from '#/domain/format'
 import type { Scope } from '#/domain/scope'
 import type { MapMetric } from '#/state/view-state'
 import { ChartFrame } from '#/ui/chart-frame'
+import { Skeleton } from '#/ui/skeleton'
 import type { DrillActions } from './drill'
-import { MapCanvas } from './map-canvas'
 import { MapMetricToggle } from './map-metric-toggle'
 import { MAP_SCALES } from './map-scale'
 import { MarketMapTable } from './market-map-table'
+
+// Loaded as its own chunk, so the first paint doesn't wait for the world geometry. The server
+// still renders it into the HTML; the skeleton only shows on a client-side visit that gets here
+// before the chunk has loaded.
+const MapCanvas = lazy(() => import('./map-canvas').then((module) => ({ default: module.MapCanvas })))
 
 export interface MarketMapProps {
   dataset: Dataset
@@ -51,15 +57,17 @@ export function MarketMap({
       }
       footnote="Click a country or press Enter on it to drill in. Tab moves between markets."
     >
-      <MapCanvas
-        dataset={dataset}
-        scope={scope}
-        period={period}
-        metric={metric}
-        alerts={alerts}
-        locale={locale}
-        actions={actions}
-      />
+      <Suspense fallback={<Skeleton label="Loading the map" className="h-72" />}>
+        <MapCanvas
+          dataset={dataset}
+          scope={scope}
+          period={period}
+          metric={metric}
+          alerts={alerts}
+          locale={locale}
+          actions={actions}
+        />
+      </Suspense>
     </ChartFrame>
   )
 }

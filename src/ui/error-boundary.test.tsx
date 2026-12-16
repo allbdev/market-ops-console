@@ -1,7 +1,8 @@
-/** Tests for ErrorBoundary: catches a render crash, shows the fallback, and resets. */
+/** Tests for ErrorBoundary: catches a render crash, shows the fallback, reports it, and resets. */
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setErrorReporter } from '#/observability/report-error'
 import { ErrorBoundary } from './error-boundary'
 
 let shouldThrow = true
@@ -17,7 +18,24 @@ describe('ErrorBoundary', () => {
     // React and the boundary both log the caught error; keep the test output readable.
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    setErrorReporter(null)
+    vi.restoreAllMocks()
+  })
+
+  it('reports the crash with the section it happened in', () => {
+    const reporter = vi.fn()
+    setErrorReporter(reporter)
+    render(
+      <ErrorBoundary section="Revenue trend" fallback={() => <p>Crashed</p>}>
+        <Flaky />
+      </ErrorBoundary>,
+    )
+    expect(reporter).toHaveBeenCalledTimes(1)
+    const [error, tags] = reporter.mock.calls[0] ?? []
+    expect(error).toEqual(new Error('Chart library failed'))
+    expect(tags).toMatchObject({ section: 'Revenue trend' })
+  })
 
   it('renders its children when nothing throws', () => {
     shouldThrow = false

@@ -8,11 +8,14 @@
  */
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
+import { reportError } from '#/observability/report-error'
 
 export interface ErrorBoundaryProps {
   /** Rendered instead of `children` after a crash. `reset` renders the children again. */
   fallback: (props: { error: Error; reset: () => void }) => ReactNode
   children: ReactNode
+  /** Names the part of the page in error reports, e.g. `assistant` or a chart's title. */
+  section?: string
 }
 
 interface ErrorBoundaryState {
@@ -28,8 +31,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
-    // Error tracking (Sentry) hooks in here in a later milestone; until then, keep it visible.
-    console.error('Section crashed', error, info.componentStack)
+    // The user sees the fallback; this makes sure the crash still reaches error tracking.
+    reportError(error, {
+      section: this.props.section ?? 'unnamed',
+      componentStack: (info.componentStack ?? '').trim().split('\n')[0] ?? '',
+    })
   }
 
   reset = () => this.setState({ error: null })

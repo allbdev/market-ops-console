@@ -32,7 +32,11 @@ const meta = preview.meta({
 
 export const Attainment = meta.story({
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole('link', { name: /^Germany, forecast attainment/ }))
+    // The map canvas is lazy-loaded. Its chunk can take a few seconds the first time the whole
+    // story suite runs in parallel, so wait longer than Testing Library's 1 s default.
+    await userEvent.click(
+      await canvas.findByRole('link', { name: /^Germany, forecast attainment/ }, { timeout: 10_000 }),
+    )
     await expect(args.actions.drillTo).toHaveBeenCalledWith({ level: 'market', marketId: 'de' })
     await userEvent.click(canvas.getByRole('radio', { name: 'Share' }))
     await expect(args.onMetricChange).toHaveBeenCalledWith('share')

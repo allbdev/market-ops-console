@@ -12,6 +12,7 @@ import type { AlertRule, AlertRuleDraft } from '#/contract/alert-rule'
 import type { Dataset } from '#/contract/dataset'
 import type { SupportedLocale } from '#/domain/format'
 import { alertRulesQueryOptions, useAlertRules, useSaveAlertRules } from '#/state/alert-rules'
+import { reportError } from '#/observability/report-error'
 import { toast } from '#/ui/toaster'
 import { AlertRuleForm } from './alert-rule-form'
 import { AlertRuleList } from './alert-rule-list'
@@ -42,11 +43,13 @@ export function AlertsPage({ dataset, locale, createRuleId = () => crypto.random
       .mutateAsync({ rules: [...current, rule], simulateFailure })
       .then(
         () => toast(`Saved "${rule.name}".`),
-        () =>
+        (error: unknown) => {
+          reportError(error, { feature: 'alerts', simulated: String(simulateFailure) })
           toast(`Couldn't save "${rule.name}". It was removed from the list, nothing else changed.`, {
             action: { label: 'Retry', onClick: () => saveRule(rule, false) },
             duration: 10_000,
-          }),
+          })
+        },
       )
       .finally(() => setSavingRuleId((id) => (id === rule.id ? null : id)))
   }

@@ -64,6 +64,7 @@ export function ChartFrame({
         table
       ) : (
         <ErrorBoundary
+          section={title}
           fallback={({ reset }) => <ChartCrashed onShowTable={() => setShowTable(true)} onRetry={reset} />}
         >
           {children}

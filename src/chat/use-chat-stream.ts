@@ -10,6 +10,7 @@ import { chatReducer, isStreaming } from './chat-reducer'
 import type { ChatTurn } from './chat-reducer'
 import { ChatRequestError, streamChat } from './chat-client'
 import type { ChatTransport } from './chat-client'
+import { reportError } from '#/observability/report-error'
 
 /** Shown when the request itself fails (network down) rather than the assistant reporting an error. */
 export const CONNECTION_FAILED_MESSAGE = 'Could not reach the assistant. Check your connection and try again.'
@@ -47,11 +48,9 @@ export function useChatStream(transport: ChatTransport = streamChat): ChatStream
           if (event.type === 'token') {
             dispatch({ type: 'token', id, value: event.value })
           } else if (event.type === 'error' || event.kind === 'error') {
-            dispatch({
-              type: 'failed',
-              id,
-              message: event.type === 'error' ? event.message : CUT_OFF_MESSAGE,
-            })
+            const message = event.type === 'error' ? event.message : CUT_OFF_MESSAGE
+            reportError(new Error(message), { feature: 'chat', failure: 'stream-error' })
+            dispatch({ type: 'failed', id, message })
             finished = true
             // A final event ends the answer: stop reading, which also releases the connection.
             break
@@ -67,12 +66,15 @@ export function useChatStream(transport: ChatTransport = streamChat): ChatStream
             break
           }
         }
-        if (!finished && !controller.signal.aborted)
+        if (!finished && !controller.signal.aborted) {
+          reportError(new Error(CUT_OFF_MESSAGE), { feature: 'chat', failure: 'cut-off' })
           dispatch({ type: 'failed', id, message: CUT_OFF_MESSAGE })
+        }
       } catch (error) {
         // An abort is the user pressing Stop; the reducer already recorded it.
         if (controller.signal.aborted) return
         const message = error instanceof ChatRequestError ? error.message : CONNECTION_FAILED_MESSAGE
+        reportError(error, { feature: 'chat', failure: 'request' })
         dispatch({ type: 'failed', id, message })
       } finally {
         if (controllerRef.current === controller) controllerRef.current = null

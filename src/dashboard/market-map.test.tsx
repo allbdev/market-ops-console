@@ -35,7 +35,8 @@ describe('MarketMap', () => {
   it('drills into a market from the map', async () => {
     const user = userEvent.setup()
     const { actions } = renderMap()
-    await user.click(screen.getByRole('link', { name: /^Japan,/ }))
+    // The map canvas is lazy-loaded, so wait for it.
+    await user.click(await screen.findByRole('link', { name: /^Japan,/ }))
     expect(actions.drillTo).toHaveBeenCalledWith({ level: 'market', marketId: 'jp' })
   })
 

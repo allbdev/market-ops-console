@@ -8,7 +8,7 @@
  * `domain/compare.ts`) and printed in the footnote, so the shapes are honest about what the
  * edge of the radar means.
  */
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import type { Dataset } from '#/contract/dataset'
 import type { Period } from '#/contract/period'
 import { MAX_COMPARED, radarProfile, radarScales } from '#/domain/compare'
@@ -16,10 +16,17 @@ import type { RadarScales } from '#/domain/compare'
 import { formatMoney, formatPercent, formatPeriod } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
 import { ChartFrame } from '#/ui/chart-frame'
+import { Skeleton } from '#/ui/skeleton'
 import { AddMarketSelect } from './add-market-select'
 import { CompareLegend } from './compare-legend'
-import { CompareRadarChart } from './compare-radar-chart'
 import { CompareTable } from './compare-table'
+
+// Loaded as its own chunk, so the first paint doesn't wait for the charting library. The server
+// still renders it into the HTML; the skeleton only shows on a client-side visit that gets here
+// before the chunk has loaded.
+const CompareRadarChart = lazy(() =>
+  import('./compare-radar-chart').then((module) => ({ default: module.CompareRadarChart })),
+)
 
 export interface RadarCompareProps {
   dataset: Dataset
@@ -59,7 +66,9 @@ export function RadarCompare({ dataset, period, comparedIds, locale, onCompareCh
       footnote={scaleFootnote(scales, locale, currency)}
     >
       <div className="flex flex-col gap-3">
-        <CompareRadarChart profiles={profiles} summary={summary} />
+        <Suspense fallback={<Skeleton label="Loading the comparison chart" className="h-[340px]" />}>
+          <CompareRadarChart profiles={profiles} summary={summary} />
+        </Suspense>
         <CompareLegend
           entries={profiles}
           onRemove={(marketId) => onCompareChange(comparedIds.filter((id) => id !== marketId))}
