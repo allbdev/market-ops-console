@@ -1,0 +1,193 @@
+# Market Operations Console
+
+> **Status: work in progress.** This README grows with the project. Sections marked
+> _(planned)_ describe what is decided but not built yet.
+
+## What this is
+
+A front-end for a commercial operations team. The team tracks a portfolio of products sold in
+many country markets, compares performance against forecast, and decides where to focus.
+
+The console has two connected surfaces over the same dataset:
+
+1. **An AI assistant (streaming chat).** You ask questions in plain language ("Which markets are
+   at risk this quarter, and why?") and the answer streams in token by token. Each answer cites
+   the markets, products and periods it used, says how confident it is, and says so when the data
+   can't answer the question instead of making something up. AI-generated text is always kept
+   visually and structurally apart from the authoritative numbers.
+2. **An analytical dashboard.** You drill down from portfolio to region, market and product. It
+   has a choropleth map, a radar chart to compare markets, a time-series (actual vs forecast vs
+   prior year) and a heat map of markets by month. An **Executive** mode shows health and top
+   risks with few numbers, and an **Analyst** mode shows every metric and drill path. The views
+   are linked: a click in one filters the others, and the whole view lives in the URL, so it can
+   be shared and back/forward works.
+
+There's also an **alert configurator**: a schema-validated form for threshold rules (for example
+"growth below 0%"), saved with an optimistic update that rolls back if the save fails.
+
+This is a take-home assignment for a Front-End Engineer role. The dataset (`data.json`), the
+assistant's canned answers (`fixtures.json`) and the streaming event contract come from the
+assignment's starter pack. **The assistant's intelligence is a mock on purpose:** it matches the
+question to a canned answer and streams it. The work here is the interface: streaming, citations,
+confidence, loading/empty/error states, data visualisation, accessibility and code quality.
+
+The data has a story built in, and the UI should make it obvious: Germany is off track with a
+sharp dip in March 2026, Italy and Brazil are at risk, and China, Japan and the United States are
+on or ahead of plan.
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Language | TypeScript (strict, no `any`) |
+| Framework | React with [TanStack Start](https://tanstack.com/start) (Vite) |
+| Routing and URL state | TanStack Router, search params validated with Zod |
+| Server state | TanStack Query |
+| Contract and validation | Zod (dataset, stream events, API responses, forms) |
+| Styling and components | Tailwind CSS, shadcn/ui (Radix primitives), design tokens as CSS variables |
+| Charts | Recharts (time-series, radar), custom SVG with d3-geo (map), custom grid (heat map) |
+| Tables | TanStack Table |
+| Forms | React Hook Form + Zod resolver |
+| Streaming | `fetch` + `ReadableStream` + `AbortController` over Server-Sent Events |
+| Component workbench | Storybook with the a11y addon |
+| Testing | Vitest, React Testing Library, Playwright |
+| Observability | Sentry, `web-vitals` |
+| Deploy and CI | Vercel, GitHub Actions |
+
+The reasons behind each choice are in [Decisions so far](#decisions-so-far).
+
+## Project structure _(planned)_
+
+```
+src/
+  routes/
+    __root.tsx           App shell and providers (QueryClient, theme, error tracking)
+    index.tsx            The console page; its search params are the view state
+    api/data.ts          GET: the dataset, validated with Zod (stands in for a real API)
+    api/chat.ts          POST: the mock assistant, streams Server-Sent Events
+    api/alerts.ts        GET/PUT: alert rules, kept in memory (can be forced to fail)
+  contract/              Zod schemas and the types inferred from them
+  domain/                Pure functions, no React and no I/O: aggregation, KPIs,
+                         number/date formatting, citation resolution
+  state/                 View-state schema (URL), data hooks (TanStack Query)
+  chat/                  Stream parser, chat reducer hook, chat components
+  dashboard/             Breadcrumb, KPI tiles, risk list, map, radar, time-series,
+                         heat map, markets table, chart frame
+  alerts/                Alert configurator form
+  ui/                    Design tokens and base components
+  data/                  data.json and fixtures.json from the starter pack
+tests/e2e/               Playwright tests
+.storybook/              Storybook config and decorators
+```
+
+Stories (`*.stories.tsx`) and tests (`*.test.ts(x)`) sit next to the code they cover.
+
+The split follows one idea: **the further from the screen, the purer the code.** `contract/`
+and `domain/` know nothing about React, so the numbers can be tested on their own. Components
+read state and render; they don't calculate business rules.
+
+## Decisions so far
+
+Each entry: what I picked, what I weighed against it, and why.
+
+### Framework: TanStack Start over Next.js
+
+The assignment asks for React and TypeScript on Next.js (App Router) or an equivalent
+meta-framework, naming Remix and TanStack Start. This app is an interactive dashboard that, in
+real life, sits behind a login. It doesn't need SEO, and it gains little from server rendering.
+For that kind of app I prefer a Vite-based setup: I moved the Path Trader dashboard from Next.js
+to Vite for the same reason, and it got faster and simpler to reason about.
+
+TanStack Start gives me Vite and still meets the requirement. Its router has typed search params
+validated with Zod, which covers the URL-state requirement without another library. Server
+routes can stream, so the mock chat endpoint runs in the same app, and it deploys on Vercel.
+
+I weighed a plain Vite single-page app (the assignment asks for a meta-framework, and server
+routes keep the mock API inside the project) and Next.js (zero risk, the reference route drops
+straight in, but it brings server-rendering complexity this app doesn't need). What I gave up is
+familiarity: I use TanStack Query and Table daily, but not the router or Start. My fallback was
+to switch to Next.js if Start blocked me in the first hour.
+
+### Storybook is part of the core, not a stretch goal
+
+The assignment lists Storybook as optional. I'm including it from the start because it's how I
+already build components: I used it daily at Bird, and Path Trader's shared UI package has its
+own stories with the a11y addon. It's the most honest way to show the component architecture and
+the design tokens, and it puts every awkward state of the trust surfaces (high, medium and low
+confidence, abstain, error, unresolved citation, stopped stream) on one page without having to
+trigger them through the chat. The cost is keeping stories in step with components.
+
+### Styling: Tailwind and shadcn/ui, with tokens as CSS variables
+
+Radix primitives give me accessible dialogs, tabs, toggles and tooltips without building them.
+shadcn/ui puts the component source in the repo, so I can change it, and Tailwind reads the
+tokens (colour, including status and the diverging scale, spacing, radius, type, motion) from
+CSS variables. That makes it a design system, not ad-hoc CSS. I weighed a full component library
+(MUI, Mantine); they're faster to start but harder to give a distinct look and heavier to ship.
+
+### Zod as the single contract
+
+One set of schemas covers the dataset, the chat stream events, the API responses and the alert
+form. Types are inferred from the schemas, so there's no `any` and nothing is typed twice, and
+the data is checked at runtime where it enters the app.
+
+### State: URL for the view, TanStack Query for the server, local state for the rest
+
+- **Server state** (dataset, alert rules) lives in TanStack Query: caching, loading and error
+  states, and optimistic updates with rollback for the alert form.
+- **View state** (drill path, selected markets, period, mode, map KPI) lives in the URL. That is
+  what makes a view shareable and back/forward work, and it means every panel reads from one
+  place.
+- **Ephemeral state** (the chat session, open dialogs) stays in components.
+
+With the view in the URL there's nothing global left to hold, so I'm not adding Redux or
+Zustand.
+
+### Streaming: `fetch` with a stream reader, not `EventSource`
+
+The chat endpoint takes the question in a POST body, and `EventSource` only does GET. A `fetch`
+with a `ReadableStream` reader handles the Server-Sent Events, and an `AbortController` makes the
+Stop button work.
+
+### Charts: Recharts for the standard charts, custom SVG for the map and heat map
+
+Recharts covers the time-series and the radar well and I've used it before. For the map I'm
+drawing my own SVG with d3-geo, so every country is a real focusable element with a label; a map
+library would hide that. For the extra advanced chart I picked the **heat map** (markets by
+month) over the growth-vs-share scatter: a heat map is a table, so it's accessible by nature, and
+it shows the Germany March dip at a glance.
+
+### Trust: AI text and source data side by side
+
+Each answer sits in a container clearly labelled as AI-generated. Under it, a "Source data" card
+shows the cited numbers straight from the dataset, styled like the rest of the dashboard's data.
+Confidence is shown with an icon and a word, never colour alone, and an abstention ("I can't
+answer that from this data") has its own neutral style. Clicking a citation drills the dashboard
+to exactly that evidence.
+
+### Alert rules change the dashboard
+
+Markets that match an active rule get a marker in the table, the risk list and the map. That
+makes the form part of the product instead of a form for its own sake.
+
+### The backend stays a mock
+
+The assignment is explicit that the AI is meant to be faked. Alert rules are kept in memory, and
+a switch forces a save to fail so the rollback can be seen working.
+
+### Pushing straight to `main` (an MVP exception)
+
+Commits go straight to `main` here. I'm doing that because this is an MVP built by one person on
+a two-day deadline, with no one else to review a pull request. On a real project with a real team
+I wouldn't allow it: I'd use the workflow I have on Path Trader and Tavi, where `main` is
+protected and developers must create a branch and open a pull request to the right target branch,
+with CI and review required before merging.
+
+What doesn't change is the quality gate: nothing is pushed until type checking, ESLint, Prettier,
+unit and component tests, Playwright end-to-end tests and the builds all pass. The rules are in
+[`CLAUDE.md`](CLAUDE.md).
+
+## Coming next
+
+Setup instructions, architecture overview, productionising, accessibility, testing, engineering
+standards, how I used AI tools, and what I'd do with more time.
