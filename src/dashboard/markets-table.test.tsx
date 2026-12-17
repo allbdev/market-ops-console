@@ -1,11 +1,12 @@
 /**
- * Tests for MarketsTable: every market, the default worst-first order, sorting, drilling and
- * alert markers.
+ * Tests for MarketsTable: every market, the default worst-first order, sorting, drilling, alert
+ * markers, and narrowing to the region in view when the dashboard is drilled in.
  */
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { MarketAlert } from '#/domain/alerts'
+import type { Scope } from '#/domain/scope'
 import { NO_ALERTS, seedAlerts } from '#/test/alert-rules'
 import { drillActionSpies } from '#/test/drill-actions'
 import { dataset } from '#/test/dataset'
@@ -14,8 +15,18 @@ import { MarketsTable } from './markets-table'
 function renderTable(
   actions = drillActionSpies(),
   alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>> = NO_ALERTS,
+  scope: Scope = { level: 'portfolio' },
 ) {
-  render(<MarketsTable dataset={dataset} period="2026-05" alerts={alerts} locale="en-US" actions={actions} />)
+  render(
+    <MarketsTable
+      dataset={dataset}
+      scope={scope}
+      period="2026-05"
+      alerts={alerts}
+      locale="en-US"
+      actions={actions}
+    />,
+  )
   return actions
 }
 
@@ -91,5 +102,22 @@ describe('MarketsTable', () => {
       '2 alerts: matches Shrinking markets (critical), Attainment below 95% (warning)',
     )
     expect(screen.getByRole('rowheader', { name: /^China/ })).not.toHaveTextContent('Alert')
+  })
+})
+
+describe('MarketsTable drilled in', () => {
+  it('lists only the region’s markets when a region is in view', () => {
+    renderTable(drillActionSpies(), NO_ALERTS, { level: 'region', regionId: 'eu' })
+    expect(screen.getByRole('region', { name: 'Markets in Europe, May 2026' })).toBeInTheDocument()
+    expect(marketOrder()).toHaveLength(5)
+    expect(marketOrder()).not.toContain('China')
+  })
+
+  it('shows a market’s neighbours in its region and marks the market in view', () => {
+    renderTable(drillActionSpies(), NO_ALERTS, { level: 'market', marketId: 'de' })
+    expect(screen.getByRole('region', { name: 'Markets in Europe, May 2026' })).toBeInTheDocument()
+    expect(marketOrder()).toHaveLength(5)
+    expect(screen.getByRole('rowheader', { name: /^Germany/ })).toHaveTextContent('Germany(in view)')
+    expect(screen.getByRole('rowheader', { name: /^Spain/ })).not.toHaveTextContent('in view')
   })
 })

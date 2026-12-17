@@ -1,6 +1,6 @@
 /**
- * Stories for MarketsTable: the latest month, with alert markers, March 2026, and sorted by
- * revenue.
+ * Stories for MarketsTable: the latest month, with alert markers, March 2026, sorted by revenue,
+ * and narrowed to a region or to a market's neighbours when drilled in.
  */
 import { expect, fn } from 'storybook/test'
 import preview from '../../.storybook/preview'
@@ -13,6 +13,7 @@ const meta = preview.meta({
   component: MarketsTable,
   args: {
     dataset,
+    scope: { level: 'portfolio' },
     period: '2026-05',
     alerts: NO_ALERTS,
     locale: 'en-US',
@@ -51,3 +52,18 @@ export const SortByRevenue = meta.story({
 })
 
 export const GermanNumbers = meta.story({ args: { locale: 'de-DE' } })
+
+export const InARegion = meta.story({
+  args: { scope: { level: 'region', regionId: 'eu' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('region', { name: 'Markets in Europe, May 2026' })).toBeInTheDocument()
+    await expect(canvas.getAllByRole('rowheader')).toHaveLength(5)
+  },
+})
+
+export const MarketInView = meta.story({
+  args: { scope: { level: 'market', marketId: 'de' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('rowheader', { name: /^Germany/ })).toHaveTextContent('(in view)')
+  },
+})

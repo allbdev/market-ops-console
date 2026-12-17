@@ -439,7 +439,11 @@ fit across the card. The radar compares markets only, not regions: market share 
 data that exists per market, and a region's share would be a number I made up. Its four scales
 are fixed over every market and month, so a shape only moves when its own numbers move. The
 markets table uses TanStack Table for sorting; the sort order is local state rather than URL
-state, because it's a viewing preference, not what you're looking at.
+state, because it's a viewing preference, not what you're looking at. The table follows the
+drill path like the other views: in a region it lists that region's markets, and in a market or
+product it lists the market's region with the market in view marked, because one row on its own
+can't be compared. I chose the heat map over the scatter, so there's no brushing; drilling is how
+you narrow the table.
 
 ### Drilling in: real links, with history that follows the drill path
 

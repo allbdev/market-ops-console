@@ -1,7 +1,7 @@
 /**
  * Analyst view journeys on the production build: switching mode, comparing markets on the
  * radar (kept in the URL), jumping to a market and month from the heat map, and sorting the
- * markets table.
+ * markets table, which narrows to the region in view.
  */
 import { expect, test } from '@playwright/test'
 
@@ -54,4 +54,14 @@ test('the markets table sorts by revenue', async ({ page }) => {
     'descending',
   )
   await expect(table.getByRole('row').nth(1)).toContainText('China')
+})
+
+test('drilling into a region narrows the markets table to that region', async ({ page }) => {
+  await page.goto('/?mode=analyst')
+  await expect(page.getByRole('region', { name: /^All markets/ }).getByRole('rowheader')).toHaveCount(13)
+
+  await page.goto('/?region=eu&mode=analyst')
+  const table = page.getByRole('region', { name: /^Markets in Europe/ })
+  await expect(table.getByRole('rowheader')).toHaveCount(5)
+  await expect(table).not.toContainText('China')
 })

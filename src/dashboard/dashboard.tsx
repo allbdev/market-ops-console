@@ -111,6 +111,7 @@ export function Dashboard({
           <PanelBoundary name="markets table">
             <MarketsTable
               dataset={dataset}
+              scope={scope}
               period={period}
               alerts={alerts}
               locale={locale}

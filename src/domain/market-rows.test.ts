@@ -1,7 +1,7 @@
 /** Tests for the markets table rows and the sparkline's revenue window, on the real dataset. */
 import { describe, expect, it } from 'vitest'
 import { dataset } from '#/test/dataset'
-import { marketTableRows, revenueWindow } from './market-rows'
+import { marketTableRows, revenueWindow, tableRegionId } from './market-rows'
 
 describe('revenueWindow', () => {
   it('returns the 12 months ending at the period, oldest first', () => {
@@ -40,5 +40,28 @@ describe('marketTableRows', () => {
     const march = marketTableRows(dataset, '2026-03').find((row) => row.marketId === 'de')
     expect(march?.revenue).toBe(1211930)
     expect(march?.sharePct).toBe(rows.find((row) => row.marketId === 'de')?.sharePct)
+  })
+})
+
+describe('tableRegionId', () => {
+  it('is null at the portfolio, so the table lists every market', () => {
+    expect(tableRegionId(dataset, { level: 'portfolio' })).toBeNull()
+  })
+
+  it('is the region in view, or the region of the market or product in view', () => {
+    expect(tableRegionId(dataset, { level: 'region', regionId: 'eu' })).toBe('eu')
+    expect(tableRegionId(dataset, { level: 'market', marketId: 'de' })).toBe('eu')
+    expect(tableRegionId(dataset, { level: 'product', marketId: 'jp', productId: 'veltrix' })).toBe('apac')
+  })
+
+  it('falls back to every market for a market id the dataset doesn’t have', () => {
+    expect(tableRegionId(dataset, { level: 'market', marketId: 'zz' })).toBeNull()
+  })
+})
+
+describe('marketTableRows in a region', () => {
+  it('keeps only that region’s markets', () => {
+    const europe = marketTableRows(dataset, '2026-05', 'eu')
+    expect(europe.map((row) => row.marketId).sort()).toEqual(['de', 'es', 'fr', 'gb', 'it'])
   })
 })

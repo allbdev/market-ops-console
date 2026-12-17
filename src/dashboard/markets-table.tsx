@@ -1,6 +1,8 @@
 /**
  * The analyst view's markets table: every market with every metric for the selected month,
- * sortable by any column, each name a drill link, with a 12-month revenue sparkline. Markets
+ * sortable by any column, each name a drill link, with a 12-month revenue sparkline. Drilled
+ * into a region, market or product it narrows to that region's markets, with the market in view
+ * marked, so the table follows the selection like the other views. Markets
  * that match an active alert rule carry a compact `AlertMarker` (bell icon; the rule names are
  * read to screen readers and shown on hover) so the table still fits the column.
  *
@@ -24,9 +26,12 @@ import type { MarketAlert } from '#/domain/alerts'
 import type { Period } from '#/contract/period'
 import { formatCount, formatMoney, formatPercent, formatPeriod } from '#/domain/format'
 import type { SupportedLocale } from '#/domain/format'
-import { marketTableRows } from '#/domain/market-rows'
+import { marketTableRows, tableRegionId } from '#/domain/market-rows'
 import type { MarketTableRow } from '#/domain/market-rows'
+import { scopeName } from '#/domain/scope'
+import type { Scope } from '#/domain/scope'
 import { Card, CardFootnote, CardTitle } from '#/ui/card'
+import { cn } from '#/lib/utils'
 import { StatusBadge } from '#/ui/status-badge'
 import {
   Table,
@@ -89,6 +94,8 @@ const DEFAULT_SORTING: SortingState = [{ id: 'attainment', desc: false }]
 
 export interface MarketsTableProps {
   dataset: Dataset
+  /** Where the dashboard is drilled to: a region, market or product narrows the rows. */
+  scope: Scope
   period: Period
   /** The alert rules each market matches, keyed by market id (`alertsByMarket`). */
   alerts: ReadonlyMap<string, ReadonlyArray<MarketAlert>>
@@ -96,9 +103,11 @@ export interface MarketsTableProps {
   actions: DrillActions
 }
 
-/** Every market's figures for `period`, sortable by column, with drill links. */
-export function MarketsTable({ dataset, period, alerts, locale, actions }: MarketsTableProps) {
-  const rows = useMemo(() => marketTableRows(dataset, period), [dataset, period])
+/** The figures for `period` of every market in view, sortable by column, with drill links. */
+export function MarketsTable({ dataset, scope, period, alerts, locale, actions }: MarketsTableProps) {
+  const regionId = tableRegionId(dataset, scope)
+  const rows = useMemo(() => marketTableRows(dataset, period, regionId), [dataset, period, regionId])
+  const currentMarketId = scope.level === 'market' || scope.level === 'product' ? scope.marketId : null
   // Local state on purpose: the sort is a reading preference, not part of what is being looked
   // at, so it doesn't go in the URL (which would make every shared link longer for no gain).
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING)
@@ -115,7 +124,11 @@ export function MarketsTable({ dataset, period, alerts, locale, actions }: Marke
   })
 
   const currency = dataset.meta.currency
-  const title = `All markets, ${formatPeriod(period, locale)}`
+  const month = formatPeriod(period, locale)
+  const title =
+    regionId === null
+      ? `All markets, ${month}`
+      : `Markets in ${scopeName(dataset, { level: 'region', regionId })}, ${month}`
 
   return (
     <Card>
@@ -147,10 +160,16 @@ export function MarketsTable({ dataset, period, alerts, locale, actions }: Marke
                   <DrillLink
                     scope={{ level: 'market', marketId: row.marketId }}
                     actions={actions}
-                    className="text-action hover:text-action-hover hover:underline"
+                    className={cn(
+                      'text-action hover:text-action-hover hover:underline',
+                      row.marketId === currentMarketId && 'font-semibold',
+                    )}
                   >
                     {row.name}
                   </DrillLink>
+                  {row.marketId === currentMarketId ? (
+                    <span className="text-xs font-normal text-ink-muted">(in view)</span>
+                  ) : null}
                   <AlertMarker alerts={alerts.get(row.marketId) ?? []} compact />
                 </span>
               </TableRowHead>
