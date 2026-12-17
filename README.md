@@ -1,5 +1,6 @@
 # Market Operations Console
 
+- **Video walkthrough:** https://www.loom.com/share/63c8282952c946788617feb7c25284bf
 - **Live app:** https://market-ops-console-pearl.vercel.app (deploys from `main` on every push)
 - **Storybook:** https://market-ops-storybook-xi.vercel.app (every component, in every state)
 - **Design canvas:** [every screen, designed before the code](https://claude.ai/artifact/3mmZMErBP2LkhfKdqNisRd#page-dcb81aee8d83)
