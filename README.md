@@ -634,59 +634,78 @@ What doesn't change is the quality gate: nothing is pushed until type checking, 
 unit and component tests, Playwright end-to-end tests and the builds all pass. The rules are in
 [`CLAUDE.md`](CLAUDE.md).
 
-<!-- REWRITE IN YOUR OWN WORDS before submitting: the spec asks for your thoughts here. -->
-
 ## How I used AI tools
 
-- **Workflow:** I designed every screen first, on a canvas, with real numbers from the data.
-  I wrote a plan with milestones and a decision log before any code. Then I built milestone by
-  milestone with Claude Code, reviewing each one in the browser before moving on.
-- **Making it repeatable:** `CLAUDE.md` holds the project rules (checks before every push,
-  naming, comments, state, tests, accessibility, scope). The same pre-push hook and CI gate
-  apply to AI-written code as to mine, so nothing lands unless it type-checks, lints, and passes
-  unit, story, accessibility and end-to-end tests. Project skills in `.claude/skills` hold this
-  Storybook version's rules for writing and testing stories. A hook makes the agent search for
-  an existing file and say who will use a new one before creating it, which stops it from
-  scattering near-duplicates.
-- **Sub-agents:** for larger milestones I had it split the work into parallel agents with
-  explicit file boundaries (for example, the alerts page and the dashboard markers), then
-  reviewed and integrated the results.
-- **Where I rejected or corrected its output:**
-  - Early components were built inline in big files, with no shadcn/ui primitives and no
-    stories, against the plan. I had it redo them: every component in its own file with its own
-    test and story.
-  - It marked work as done that wasn't: Sentry was "wired" with no project and no DSN, and the
-    screen reader pass was ticked without anyone listening. Both went back to open until they
-    were really done.
-  - Its automated accessibility checks all passed, but testing with VoiceOver found five real
-    problems: focus lost after a suggested question, the answer not announced, the form's error
-    summary read three times and without its problems, and evidence chips without context.
-    Automated checks are a floor, not proof.
-  - Stories named "Off" or "Empty" showed the opposite state, because their play functions
-    clicked or typed on load. Green in the test results, wrong to a human.
-  - The figures in the source data disagreed with each other. Instead of patching, we rebuilt
-    every number from the monthly rows, so there's one source of truth.
-- **Do's:** give it the rules in writing; make it prove things with tests and screenshots;
-  review in the browser, not only in the diff; keep decisions in a log it can read.
-- **Don'ts:** don't accept "done" without evidence; don't let it loosen a check to get green;
-  don't let it write the parts that need my judgement.
+Most of the code was written by AI. The decisions were not. I decided between Next.js and
+TanStack Start, chose to rebuild every number from one source of truth when the data disagreed
+with itself, chose a replay of real months over a fake live feed, and decided what was in and out
+of scope.
 
-<!-- REWRITE IN YOUR OWN WORDS before submitting. -->
+**How I worked**
+
+- I used AI to help me think through the assignment requirements and to build a plan that meets
+  them: milestones, plus a decision log. I reviewed the plan and the roadmap carefully before
+  any code was written.
+- Then I designed the pages on a canvas in Claude Design, with real numbers from the data, to
+  see how each screen would look based on the requirements.
+- I built milestone by milestone with Claude Code. After every iteration I tested the app end to
+  end myself, in the browser, to make sure everything was in place and working.
+- I reviewed the most important pieces of code myself, to make sure they are well designed and
+  can be understood by any engineer seeing them for the first time.
+- For bigger milestones the work was split across parallel agents with clear file boundaries
+  (for example, the alerts page and the dashboard markers), and I reviewed the results before
+  integrating them.
+
+**Guardrails, so AI can't ship something broken**
+
+- The code is well tested on purpose: if the AI changes something in the wrong place, a test
+  fails.
+- A pre-push hook runs `pnpm verify`: type check, lint, formatting, unit and component tests,
+  story tests with accessibility checks, end-to-end tests on a production build, and the
+  Storybook build. Nothing gets pushed with broken tests, lint errors or TypeScript errors, so
+  the quality bar holds even with heavy use of AI.
+- CI runs the same checks on every push. Even after everything passes locally, the agent makes
+  sure CI is green.
+- `CLAUDE.md` holds the project rules (checks before every push, naming, comments, state, tests,
+  accessibility, scope), so they apply to every session the same way. Project skills in
+  `.claude/skills` hold this Storybook version's rules for writing and testing stories. A hook
+  makes the agent search for an existing file and say who will use a new one before creating
+  it, which stops it from scattering near-duplicates.
+
+**Where I rejected or corrected its output**
+
+- Early components were built inline in big files, with no shadcn/ui primitives and no stories,
+  against the plan. I had them redone: every component in its own file with its own test and
+  story.
+- It marked work as done that wasn't: Sentry was "wired" with no project and no DSN, and the
+  screen reader pass was ticked without anyone listening. Both went back to open until they
+  were really done.
+- Its automated accessibility checks all passed, but when I tested with VoiceOver I found five
+  real problems: focus lost after a suggested question, the answer not announced, the form's
+  error summary read three times and without its problems, and evidence chips without context.
+  Automated checks are a floor, not proof.
+- Stories named "Off" or "Empty" showed the opposite state, because their play functions
+  clicked or typed on load. Green in the test results, wrong to a human.
+- The figures in the source data disagreed with each other. Instead of patching, we rebuilt
+  every number from the monthly rows, so there's one source of truth.
+
+**Do's and don'ts**
+
+- Do: give it the rules in writing; make it prove things with tests; review in the browser, not
+  only in the diff; keep decisions in a log it can read.
+- Don't: accept "done" without evidence; let it loosen a check to get green; let it make the
+  calls that need my judgement.
+
+That's how I work with AI day to day: I decide what needs to be decided, and I make sure the AI
+follows the guidelines and applies the right solution to the app.
 
 ## What I'd do differently with more time
 
-- A screen reader pass beyond VoiceOver (NVDA, JAWS), and automated checks of what is
-  announced.
-- Performance budgets enforced in CI (bundle size and Lighthouse) instead of measured by hand.
-- Alert rules in a real store with users, so they survive restarts, plus role-based access at
-  the UI layer (who can create rules) behind a stub login.
-- A real live feed (a server stream of new rows) in place of the replay, with the same rules:
-  keep the selection, animate gently, announce only what matters.
-- A growth-vs-share bubble chart with brushing that narrows the table, as a second advanced
-  view.
-- Visual regression tests on the stories.
-- I didn't virtualise the markets table. It has 13 rows (65 with products), so virtualising
-  would only add risk. With thousands of rows I'd use TanStack Virtual and keep the table's
-  semantics (row counts via `aria-rowcount` and `aria-rowindex`).
-- A more compact top bar for 1280px screens when drilled into a market, where it wraps to two
-  rows today.
+- **A better experience on every device.** The app works best on a desktop today. I'd make sure
+  it renders properly, and looks good, on phones, tablets and smaller laptops. That includes a
+  more compact top bar for 1280px screens, which wraps to two rows when drilled into a market.
+- **Alert rules in a real store with users,** so they survive restarts, plus role-based access
+  at the UI layer (who can create rules) behind a stub login.
+- **Virtualising the markets table when it grows.** It has 13 rows today (65 with products), so
+  virtualising now would only add risk. With thousands of rows I'd use TanStack Virtual and keep
+  the table's semantics (row counts via `aria-rowcount` and `aria-rowindex`).
