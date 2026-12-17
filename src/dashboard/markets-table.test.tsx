@@ -108,14 +108,14 @@ describe('MarketsTable', () => {
 describe('MarketsTable drilled in', () => {
   it('lists only the region’s markets when a region is in view', () => {
     renderTable(drillActionSpies(), NO_ALERTS, { level: 'region', regionId: 'eu' })
-    expect(screen.getByRole('region', { name: 'Markets in Europe, May 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Every market in Europe, May 2026' })).toBeInTheDocument()
     expect(marketOrder()).toHaveLength(5)
     expect(marketOrder()).not.toContain('China')
   })
 
   it('shows a market’s neighbours in its region and marks the market in view', () => {
     renderTable(drillActionSpies(), NO_ALERTS, { level: 'market', marketId: 'de' })
-    expect(screen.getByRole('region', { name: 'Markets in Europe, May 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Every market in Europe, May 2026' })).toBeInTheDocument()
     expect(marketOrder()).toHaveLength(5)
     expect(screen.getByRole('rowheader', { name: /^Germany/ })).toHaveTextContent('Germany(in view)')
     expect(screen.getByRole('rowheader', { name: /^Spain/ })).not.toHaveTextContent('in view')

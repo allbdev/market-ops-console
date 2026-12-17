@@ -56,7 +56,7 @@ export const GermanNumbers = meta.story({ args: { locale: 'de-DE' } })
 export const InARegion = meta.story({
   args: { scope: { level: 'region', regionId: 'eu' } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('region', { name: 'Markets in Europe, May 2026' })).toBeInTheDocument()
+    await expect(canvas.getByRole('region', { name: 'Every market in Europe, May 2026' })).toBeInTheDocument()
     await expect(canvas.getAllByRole('rowheader')).toHaveLength(5)
   },
 })

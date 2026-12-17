@@ -61,6 +61,6 @@ export const AnalystGermanyInMarch = meta.story({
     await expect(
       canvas.getByRole('region', { name: 'Year-on-year growth by market and month' }),
     ).toBeInTheDocument()
-    await expect(canvas.getByRole('region', { name: 'Markets in Europe, Mar 2026' })).toBeInTheDocument()
+    await expect(canvas.getByRole('region', { name: 'Every market in Europe, Mar 2026' })).toBeInTheDocument()
   },
 })

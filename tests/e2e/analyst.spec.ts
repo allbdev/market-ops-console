@@ -61,7 +61,7 @@ test('drilling into a region narrows the markets table to that region', async ({
   await expect(page.getByRole('region', { name: /^All markets/ }).getByRole('rowheader')).toHaveCount(13)
 
   await page.goto('/?region=eu&mode=analyst')
-  const table = page.getByRole('region', { name: /^Markets in Europe/ })
+  const table = page.getByRole('region', { name: /^Every market in Europe/ })
   await expect(table.getByRole('rowheader')).toHaveCount(5)
   await expect(table).not.toContainText('China')
 })

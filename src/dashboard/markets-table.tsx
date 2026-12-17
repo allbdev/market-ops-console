@@ -128,7 +128,7 @@ export function MarketsTable({ dataset, scope, period, alerts, locale, actions }
   const title =
     regionId === null
       ? `All markets, ${month}`
-      : `Markets in ${scopeName(dataset, { level: 'region', regionId })}, ${month}`
+      : `Every market in ${scopeName(dataset, { level: 'region', regionId })}, ${month}`
 
   return (
     <Card>
